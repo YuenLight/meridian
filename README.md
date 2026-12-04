@@ -1,5 +1,7 @@
 # Meridian Freight — database-backed build
 
+Repository: <https://github.com/YuenLight/meridian>
+
 The single-file `meridian.html` demo, wired to a real database with real
 server-side authentication. The console no longer keeps its records in
 `localStorage`: they live in SQLite, behind an API, and a role is something the
