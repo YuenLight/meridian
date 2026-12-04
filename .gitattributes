@@ -1,0 +1,8 @@
+# Keep the repository byte-identical to the build on every platform: the
+# single-file build hashes its inputs, so a CRLF checkout would change it.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.ico binary
+*.db binary

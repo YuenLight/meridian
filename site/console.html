@@ -1,0 +1,3615 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<script>
+/* Injected by build-single.mjs. Only the single-file build carries this; the three
+   pages under site/ are untouched and still run on their own. Inside the shell
+   there are no sibling .html files to load, so page-to-page travel is a message to
+   the shell, and the query string arrives from the shell instead of the URL. */
+(function () {
+  window.__mfSearch = "__MF_QUERY__";
+  window.__mfGo = function (page, query) {
+    try {
+      window.parent.postMessage({ __mf: "go", page: page, query: query || "" }, "*");
+    } catch (err) { /* no parent: a source page opened directly, do nothing */ }
+  };
+  var TARGETS = { index: "signin", console: "console", network: "network" };
+  document.addEventListener("click", function (event) {
+    var node = event.target;
+    var link = node && node.closest ? node.closest("a[href]") : null;
+    if (!link) return;
+    var href = link.getAttribute("href") || "";
+    var match = /\.html(?:[?#]|$)/.test(href);
+    if (!match) return;
+    event.preventDefault();
+    var page = href.replace(/\.html[\s\S]*$/, "");
+    window.__mfGo(TARGETS[page] || page, "");
+  }, true);
+})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Console | Meridian Freight Logistics</title>
+<meta name="description" content="Signed-in console for the Meridian Freight logistics system: track a parcel, register inbound stock, run outbound loads, manage accounts.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%230a0a0a'/%3E%3Ctext x='16' y='24' font-family='Arial Narrow,Arial,sans-serif' font-size='21' font-weight='700' fill='%23f2f2ef' text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E">
+<style>
+/* ==== console.css ==== */
+/* ==========================================================================
+   Meridian Freight - signed-in console
+   Same design language as the sign-in page: shipping waybill / thermal label
+   with a control-tower register. What changes behind the sign-in is the job:
+   this is a working surface, so the label frame appears once per view (the
+   document the user is actually producing), and everything else is ruled
+   tables and plain panels.
+
+   No motion here, by request. There is no canvas backdrop, no entrance
+   animation, no sweep. Only hover and active feedback, which are responses to
+   a person's own action rather than decoration.
+
+   Shape rule unchanged: one radius, 3px.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Archivo Narrow";
+  src: url(data:font/woff2;base64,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) format("woff2");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- tokens: light (default) ---------- */
+:root {
+  --paper:       #f2f2ef;
+  --surface:     #ffffff;
+  --rule:        #d5d5cf;
+  --rule-strong: #0a0a0a;
+  --ink:         #0a0a0a;
+  --ink-soft:    #3c3c38;
+  --muted:       #5f5f5a;
+  --signal:      #c42c17;
+  --signal-ink:  #ffffff;
+  --stamp:       #0f5b3c;
+  --focus:       #d8341f;
+
+  --radius: 3px;
+  --frame: 3px;
+
+  --font-display: "Archivo Narrow", "Arial Narrow", "Helvetica Neue Condensed",
+                  Arial, system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas,
+               "DejaVu Sans Mono", monospace;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- tokens: dark ---------- */
+/* This page is a long read, so its dark theme is a gray surface and not black:
+   white type on near-black haloes around the strokes and tires the eye. Lifting
+   the paper to a real gray and softening the ink to an off-white removes that
+   glare, and every text/background pair below still clears 4.5:1 (the lowest is
+   4.62, --signal on --surface).
+
+   The sign-in page and the network map deliberately do NOT match this: they
+   keep the darker near-black theme, which reads well for a page someone passes
+   through in seconds. Do not "harmonise" the two.
+
+   The light theme is untouched. If a pair here is ever retuned, re-check the
+   whole set: the accent and the muted gray run out of contrast first. */
+[data-theme="dark"] {
+  --paper:       #38383f;
+  --surface:     #43434b;
+  --rule:        #515159;
+  --rule-strong: #e8e8e3;
+  --ink:         #eae9e4;
+  --ink-soft:    #ccccc5;
+  --muted:       #b2b2ba;
+  --signal:      #ff9679;
+  --signal-ink:  #17140f;
+  --stamp:       #74e2af;
+  --focus:       #ff9679;
+}
+
+/* ---------- reset ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+h1, h2, h3, p, ol, ul, li { margin: 0; }
+ol { list-style: none; padding: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { font-family: var(--font-display); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 60;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus { left: 8px; top: 8px; }
+
+/* ---------- bar ---------- */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px clamp(14px, 3vw, 32px);
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
+
+.brand__mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius);
+  background: var(--rule-strong);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  padding-bottom: 2px;
+}
+[data-theme="dark"] .brand__mark { background: var(--paper); color: var(--ink); }
+
+.brand__name {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.bar__context {
+  padding-left: 10px;
+  border-left: 1px solid var(--rule);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bar__right { display: flex; align-items: center; gap: 8px; }
+
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+.who strong { font-weight: 600; }
+
+.badge {
+  padding: 3px 8px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out);
+}
+.ghost:hover { background: var(--rule-strong); color: var(--paper); }
+
+/* ---------- body: rail + work ---------- */
+.body {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  gap: clamp(16px, 2.4vw, 28px);
+  align-items: start;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: clamp(18px, 3vw, 30px) clamp(14px, 3vw, 32px) 40px;
+}
+
+.rail { position: sticky; top: 78px; display: grid; gap: 3px; }
+
+.rail__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease-out);
+}
+.rail__item:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.rail__item[aria-current="page"] {
+  border-left-color: var(--signal);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+}
+.rail__count {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.work { display: grid; gap: 18px; min-width: 0; }
+.work:focus { outline: none; }
+
+/* Grid items must be allowed to be narrower than their own content. Without
+   this, a wide table (min-width 620px) or the auto-fit figures strip, whose
+   min-content contribution is one full column per figure, pushes the track
+   wider than the viewport: the column then overflows and body's overflow clip
+   silently cuts it off on a phone. The scroll containers inside do their job
+   once the track is allowed to stay put. */
+.work > * { min-width: 0; }
+
+/* ---------- view head ---------- */
+.head { display: grid; gap: 5px; }
+.head__title {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3.4vw, 30px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+.head__note { color: var(--muted); font-size: 14px; max-width: 68ch; }
+
+/* ---------- panels ---------- */
+.panel {
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--rule);
+}
+.panel__title { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+.panel__note { color: var(--muted); font-size: 12.5px; }
+.panel__actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.panel__body { padding: 15px; }
+.panel__foot {
+  padding: 11px 15px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* the one heavy frame per view: the document being produced */
+.frame {
+  position: relative;
+  padding: 18px 16px 20px;
+  border: var(--frame) solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.frame__rule {
+  position: absolute;
+  left: 8px;
+  top: 14px;
+  bottom: 14px;
+  width: 0;
+  border-left: 1px dashed color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.frame__body { padding-left: 14px; }
+.frame__label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.frame__id {
+  font-family: var(--font-mono);
+  font-size: clamp(20px, 3vw, 26px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  word-break: break-all;
+}
+
+/* Real Code 128 bars, not a texture. The plate is deliberately white in both
+   themes: a scanner needs dark bars against a light quiet zone, and the dark
+   theme would otherwise paint pale bars on a dark surface and read as nothing. */
+.barcode {
+  flex: none;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 8px 5px;
+  max-width: 100%;
+  background: #fff;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+}
+
+.barcode__svg {
+  display: block;
+  width: 314px;
+  max-width: 100%;
+  height: 44px;
+}
+
+.barcode__text {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-align: center;
+  color: #111;
+}
+
+/* The same label at table scale: still dark bars on a white plate, but small
+   enough that the dock can scan a row without the table becoming a poster. */
+.barcode--sm { padding: 3px 4px 2px; gap: 1px; }
+.barcode--sm .barcode__svg { width: 140px; height: 30px; }
+.barcode--sm .barcode__text { font-size: 8px; letter-spacing: 0.08em; }
+.table .barcode-cell { width: 1%; white-space: nowrap; }
+
+/* Scan-to-receive sits above the manual form because it is the fast path at
+   the dock. The monospace input matches the printed tracking ID and makes a
+   scanner's typed digits easy to check at a glance. */
+.scan-panel { border-left: 5px solid var(--stamp); }
+.scan-panel .field__input {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  letter-spacing: 0.05em;
+}
+.scan-panel .field__hint { max-width: 62ch; }
+.scan-panel .actions { align-items: center; }
+
+/* The camera lives in a modal rather than the page, so a failed permission
+   request cannot push the registration form down or hide the table of labels
+   the dock is trying to scan. */
+.camera-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; }
+.camera-modal[hidden] { display: none; }
+.camera-modal__backdrop { position: absolute; inset: 0; background: rgb(10 10 10 / 72%); }
+.camera-modal__dialog { position: relative; width: min(560px, 100%); box-shadow: 0 18px 50px rgb(0 0 0 / 35%); }
+.camera-view { position: relative; border: 1.5px solid var(--rule-strong); background: #000; }
+.camera-view video { display: block; width: 100%; min-height: 220px; max-height: 60vh; object-fit: contain; }
+.camera-view::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border: 1px dashed rgb(255 255 255 / 55%);
+  pointer-events: none;
+}
+.camera-modal canvas { display: none; }
+.camera-modal__status { margin: 12px 0 4px; font-size: 14px; font-weight: 600; }
+
+/* ---------- the administrator's parcel editor ---------- */
+
+/* Nine columns do not fit the work area at a laptop width, and a clipped action
+   column is worse than a slightly tighter table. The .scroll wrapper still
+   handles narrow windows.
+
+   Two classes, not one: this block sits above the .table th rule in the
+   stylesheet, so an equal-specificity rule would lose to it and change
+   nothing. */
+.table.parcel-table th,
+.table.parcel-table td { padding-left: 9px; padding-right: 9px; }
+
+.parcel-cell { padding: 0; }
+
+.parcel-editor {
+  display: grid;
+  gap: 18px;
+  padding: 18px 15px 20px;
+  border-top: 1px dashed var(--rule-strong);
+}
+
+.parcel-editor__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.parcel-editor__barcode { flex: none; max-width: 100%; }
+
+.parcel-editor__history { display: grid; gap: 10px; }
+
+.parcel-editor__steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parcel-editor__steps li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.parcel-editor__note {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+/* ---------- figures ---------- */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+.figure { padding: 12px 14px; border-right: 1px solid var(--rule); }
+.figure:last-child { border-right: 0; }
+.figure__name {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.figure__value {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- fields ---------- */
+.form { display: grid; gap: 14px; }
+.form__row { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+
+.field { display: grid; gap: 6px; }
+
+.field__label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.field__input {
+  min-height: 44px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+.field__input::placeholder { color: var(--muted); }
+select.field__input { font-family: var(--font-body); font-size: 15px; }
+
+.field__error {
+  min-height: 0;
+  color: var(--signal);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.field__error:empty { display: none; }
+.field__hint { color: var(--muted); font-size: 12.5px; }
+
+/* handling is a set of tags, so it is a row of checkboxes rather than one
+   choice in a select: Cold and Fragile can be true of the same parcel. */
+.checks { display: flex; flex-wrap: wrap; gap: 6px 14px; padding-top: 3px; }
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  cursor: pointer;
+}
+.check input { margin: 0; accent-color: var(--ink); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* A button that sits in a form column keeps its own width rather than being
+   stretched across the column, which on a wide screen made a black slab. */
+.field--action { align-content: end; }
+.field--action .btn { justify-self: start; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 18px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--rule-strong);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  cursor: pointer;
+  transition: opacity 0.15s var(--ease-out);
+}
+.btn:hover { opacity: 0.86; }
+.btn--ghost { background: transparent; color: var(--ink); }
+.btn--ghost:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); opacity: 1; }
+.btn--sm { min-height: 36px; padding: 7px 12px; font-size: 13.5px; }
+.btn:disabled { cursor: not-allowed; opacity: 0.45; }
+
+/* ---------- status line ---------- */
+.status {
+  display: none;
+  padding: 10px 12px;
+  border: 1.5px solid var(--rule-strong);
+  border-left-width: 5px;
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+.status:empty { display: none; }
+.status[data-kind] { display: block; }
+.status[data-kind="ok"]    { border-left-color: var(--stamp); }
+.status[data-kind="error"] { border-left-color: var(--signal); color: var(--signal); }
+.status[data-kind="info"]  { border-left-color: var(--muted); color: var(--ink-soft); }
+
+/* ---------- chips ---------- */
+.chip {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.chip--ok    { border-color: var(--stamp); color: var(--stamp); }
+.chip--live  { border-color: var(--rule-strong); background: var(--rule-strong); color: var(--paper); }
+.chip--attn  { border-color: var(--signal); color: var(--signal); }
+
+/* ---------- tables ---------- */
+.scroll { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table th {
+  padding: 9px 12px;
+  border-bottom: 1.5px solid var(--rule-strong);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: middle;
+}
+.table tbody tr:last-child td { border-bottom: 0; }
+.table .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table .id { font-family: var(--font-mono); font-size: 13px; white-space: nowrap; }
+.table--wide { min-width: 620px; }
+.table select { min-height: 38px; padding: 6px 8px; border: 1.5px solid var(--rule-strong); border-radius: var(--radius); background: var(--surface); }
+
+.empty {
+  padding: 18px 15px;
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ---------- checkpoints (a real sequence, so it is numbered) ---------- */
+.steps { display: grid; gap: 0; }
+.step { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; }
+.step__num {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.step__body { padding-bottom: 16px; }
+.step:last-child .step__body { padding-bottom: 0; }
+.step__label { font-weight: 600; }
+.step__meta { color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; }
+
+/* ---------- quick links ---------- */
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.link {
+  padding: 7px 11px;
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.link:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+
+/* ---------- notifications ---------- */
+.notes { display: grid; }
+.note { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 12px; padding: 13px 15px; border-bottom: 1px solid var(--rule); }
+.note:last-child { border-bottom: 0; }
+.note__dot { width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--signal); }
+.note--read .note__dot { background: var(--rule); }
+.note__title { font-weight: 600; }
+.note__body { color: var(--ink-soft); font-size: 14px; }
+.note__meta { color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; }
+
+/* ---------- permissions matrix ---------- */
+.matrix { border-collapse: collapse; width: 100%; min-width: 520px; }
+.matrix th, .matrix td { padding: 11px 12px; border-bottom: 1px solid var(--rule); text-align: left; }
+.matrix th {
+  border-bottom: 1.5px solid var(--rule-strong);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.matrix tbody tr:last-child td { border-bottom: 0; }
+.matrix td:first-child { font-weight: 600; }
+.matrix input { width: 18px; height: 18px; }
+
+/* ---------- boot screen ----------
+   The instant after sign-in, about half a second of it. This is the only
+   moving thing on a signed-in page, and it is a loading indicator rather than
+   decoration: it answers "is it working" while the console is established.
+   No transition on the way out, on purpose. It is removed from the document
+   instantly, so nothing animates after the wait is over. */
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 24px;
+  /* The page is the backdrop. The console behind is already rendered, so it is
+     shown blurred through a wash of the page colour rather than replaced by an
+     opaque cover: the wait happens over the thing that is being waited for.
+     The first background is the fallback for a browser without backdrop blur,
+     where an opaque cover is the only legible option. */
+  background: var(--paper);
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  -webkit-backdrop-filter: blur(11px) saturate(115%);
+  backdrop-filter: blur(11px) saturate(115%);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .boot { background: var(--paper); }
+}
+
+.boot__matrix { display: block; }
+
+.boot__line {
+  min-height: 1.5em;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+/* ---------- foot ---------- */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  justify-content: space-between;
+  margin-top: auto;
+  padding: 16px clamp(14px, 3vw, 32px) 24px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+/* ==========================================================================
+   Narrow
+   ========================================================================== */
+@media (max-width: 860px) {
+  .body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .rail {
+    position: static;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .rail__item {
+    flex: none;
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .rail__item[aria-current="page"] { border-left-color: transparent; border-bottom-color: var(--signal); }
+  .rail__count { display: none; }
+}
+
+@media (max-width: 620px) {
+  .bar { flex-wrap: wrap; row-gap: 6px; }
+  .who strong { display: none; }
+  .brand__name { display: none; }
+  .bar__context { display: none; }
+  .badge { padding: 2px 6px; font-size: 10px; }
+  .ghost { min-height: 38px; padding: 7px 10px; font-size: 13.5px; }
+  .rail__item { padding: 10px 10px; font-size: 14px; }
+  .frame { padding: 15px 12px 16px; }
+  .frame__body { padding-left: 10px; }
+  .figure { padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+}
+
+@media (forced-colors: active) {
+  .panel, .frame, .field__input, .btn, .ghost, .figures, .status { border-color: CanvasText; }
+}
+</style>
+<script>
+  // Same first-paint theme handling as the sign-in page, and the same stored
+  // key, so the choice made at sign-in carries into the console.
+  (function () {
+    var forced = null;
+    try {
+      var query = new URLSearchParams(window.__mfSearch);
+      if (query.has("dark")) forced = "dark";
+      if (query.has("light")) forced = "light";
+    } catch (e) { /* no URLSearchParams: fall through to the stored value */ }
+
+    var stored = null;
+    try { stored = localStorage.getItem("mf-theme"); } catch (e) { /* private mode */ }
+
+    var picked = forced || (stored === "dark" || stored === "light" ? stored
+      : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    document.documentElement.setAttribute("data-theme", picked);
+    document.documentElement.dataset.themeForced = forced ? "1" : "0";
+  })();
+</script>
+</head>
+<body>
+
+<a class="skip-link" href="#work">Skip to the work area</a>
+
+<!-- The moment after sign-in. Removed from the document by boot.js once the
+     session has rendered, or by its own hard stop. The words carry the meaning
+     and the matrix carries "working", so the screen is never just a spinner. -->
+<div class="boot" id="boot" role="status" aria-live="polite" aria-label="Loading the console">
+  <canvas class="boot__matrix" id="boot-matrix" width="126" height="126" aria-hidden="true"></canvas>
+  <p class="boot__line" id="boot-line">Opening the console</p>
+</div>
+
+<header class="bar">
+  <span class="brand">
+    <span class="brand__mark" aria-hidden="true">M</span>
+    <span class="brand__name">Meridian Freight</span>
+    <span class="bar__context">Console</span>
+  </span>
+
+  <div class="bar__right">
+    <span class="who">
+      <strong id="who-name">Signed in</strong>
+      <span class="badge" id="who-role">--</span>
+    </span>
+    <button class="ghost" id="theme-toggle" type="button" aria-pressed="false">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M8 1.75a6.25 6.25 0 0 0 0 12.5z" fill="currentColor"/>
+      </svg>
+      <span id="theme-label">Dark</span>
+    </button>
+    <button class="ghost" id="sign-out" type="button">Sign out</button>
+  </div>
+</header>
+
+<main class="body">
+  <nav class="rail" id="rail" aria-label="Modules"></nav>
+  <section class="work" id="work" aria-label="Work area" tabindex="-1"></section>
+</main>
+
+<footer class="foot">
+  <span>Meridian Freight Logistics System</span>
+  <span id="foot-meta">Demo build. Records are stored server-side in SQLite.</span>
+</footer>
+
+<!-- Camera scan. Kept outside #work so a render of the console cannot tear down
+     an open camera, and hidden until the dock asks for it. -->
+<div class="camera-modal" id="camera-modal" hidden>
+  <div class="camera-modal__backdrop" data-camera-close></div>
+  <div class="camera-modal__dialog panel" role="dialog" aria-modal="true" aria-labelledby="camera-title">
+    <div class="panel__head">
+      <h2 class="panel__title" id="camera-title">Scan with camera</h2>
+      <button class="btn btn--ghost btn--sm" type="button" data-camera-close>Close camera</button>
+    </div>
+    <div class="panel__body">
+      <div class="camera-view"><video id="camera-video" playsinline muted autoplay></video></div>
+      <canvas id="camera-canvas" aria-hidden="true"></canvas>
+      <p class="camera-modal__status" id="camera-status" role="status" aria-live="polite">Starting camera…</p>
+      <p class="field__hint">Hold the Code 128 label inside the frame. The parcel is received as soon as its barcode is read; you can close the camera to type the tracking ID instead.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==== boot.js ==== */
+/* ==========================================================================
+   Meridian Freight - the moment after sign-in
+
+   Mobius Run, the loader from the Dot Matrix registry
+   (dotmatrix.zzzzshawn.cloud). A 3x3 dot matrix with two trains chasing each other
+   around the eight cell perimeter, half a lap apart, rendered as a
+   single surface that brightens and dims rather than as dots popping in and out. That registry is React plus Tailwind and can therefore not be
+   installed here: this project has no dependencies and no build step. What is
+   borrowed is the geometry and the timing behaviour, the loop order, the two
+   trails, the twist flashes and the seam. Everything drawn is this site's own:
+   the palette read from the CSS custom properties, the type, the frame, the one
+   accent colour.
+
+   The page is the backdrop: the console behind is already rendered, and it is
+   shown blurred through a wash of the page colour rather than covered by an
+   opaque card, so the matrix and the status line sit on the thing being waited
+   for instead of replacing it.
+
+   This is the only thing that moves on a signed-in page. It is feedback for a
+   state change, which is why it is allowed to, and it is deliberately the last
+   such exception (see HANDOFF section 5).
+
+   It removes itself from a timer that does not depend on the animation frame
+   loop, so if the frames stop the console still arrives.
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  var overlay = document.getElementById("boot");
+  if (!overlay) return;
+
+  /* One status line per role. console.js names the role as soon as it knows the
+     session; until then the generic wording stands. Just one line, not a
+     sequence: the screen is up for about half a second, and a line that changes
+     that fast is noise rather than information. */
+  var LINES = {
+    customer: "Opening the customer portal",
+    warehouse: "Opening the warehouse console",
+    admin: "Opening the administrator console",
+    generic: "Opening the console"
+  };
+  var LABELS = {
+    customer: "Loading the customer portal",
+    warehouse: "Loading the warehouse console",
+    admin: "Loading the administrator console",
+    generic: "Loading the console"
+  };
+
+  var MIN_MS = 540;     // one lap of the loop, then the console takes over
+  var CAP_MS = 1200;    // hard stop: the console arrives whatever happens
+  var LAP_MS = 180;     // one full lap of the 8-cell perimeter. Fast on purpose
+                        // so the run reads as a quick spin, not a drift.
+  var STEPS = 8;        // cells on the loop: the perimeter of a 3x3 matrix
+
+  var line = document.getElementById("boot-line");
+  var canvas = document.getElementById("boot-matrix");
+
+  var done = false;
+  var capTimer = null;
+  var readyTimer = null;
+  var raf = 0;
+  var started = performance.now();
+
+  var ctx = null;
+  if (canvas && canvas.getContext) {
+    try { ctx = canvas.getContext("2d"); } catch (err) { ctx = null; }
+  }
+
+  /* Matrix geometry. 3 cells, 26px each, 10px of breathing room around them. */
+  var N = 3;
+  var CELL = 26;
+  var PAD = 10;
+  var BOX = N * CELL + PAD * 2;
+
+  function sizeCanvas() {
+    if (!canvas || !ctx) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(BOX * dpr);
+    canvas.height = Math.round(BOX * dpr);
+    canvas.style.width = BOX + "px";
+    canvas.style.height = BOX + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  /* The run itself: the eight cell perimeter of a 3x3 matrix, traced
+     clockwise from the top-left. Two trains share the loop, one bright with a
+     short tail and one dimmer, half a lap behind it.
+
+       . . .        step 0 is the top-left cell and step 4 the bottom-right,
+       .   .        so the second train is always on the opposite corner.
+       . . .                                                          */
+  var RING = [
+    [0, 0], [0, 1], [0, 2],
+    [1, 2], [2, 2], [2, 1], [2, 0],
+    [1, 0]
+  ];
+
+  /* Row-major index to loop step, or -1 for a cell that is off the loop. */
+  var LOOP_STEP = [];
+  var i, s;
+  for (i = 0; i < N * N; i++) LOOP_STEP.push(-1);
+  for (s = 0; s < RING.length; s++) LOOP_STEP[RING[s][0] * N + RING[s][1]] = s;
+
+  var TAIL = [1, 0.5, 0.08];                  // the bright train, three cells
+  var BACK_TAIL = [0.45, 0.28, 0.12];           // the half-lap train, three
+  // (BEND removed from the 3x3 build; the train uses 3 cells, not 8.)                              // a touch of the next cell so the run
+                                                // reads as a continuous band
+  var CENTRE = 4;                                 // row-major index of (1,1)
+
+  /* Colours are read from the CSS custom properties so the matrix follows the
+     theme toggle. They arrive as hex, not rgb(), so both are parsed. This is
+     the trap recorded in HANDOFF section 9.2. */
+  function parseColor(value) {
+    var text = String(value || "").trim();
+    var hex = text.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (hex) {
+      var h = hex[1];
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      return {
+        r: parseInt(h.slice(0, 2), 16),
+        g: parseInt(h.slice(2, 4), 16),
+        b: parseInt(h.slice(4, 6), 16)
+      };
+    }
+    var rgb = text.match(/^rgba?\(([^)]+)\)$/i);
+    if (rgb) {
+      var parts = rgb[1].split(",");
+      return {
+        r: parseInt(parts[0], 10) || 0,
+        g: parseInt(parts[1], 10) || 0,
+        b: parseInt(parts[2], 10) || 0
+      };
+    }
+    return { r: 0, g: 0, b: 0 };
+  }
+
+  function rgba(color, alpha) {
+    return "rgba(" + color.r + "," + color.g + "," + color.b + "," + alpha + ")";
+  }
+
+  var palette = { off: { r: 0, g: 0, b: 0 }, on: { r: 0, g: 0, b: 0 } };
+
+  function readPalette() {
+    var cs = window.getComputedStyle(document.documentElement);
+    palette.off = parseColor(cs.getPropertyValue("--rule"));
+    palette.on = parseColor(cs.getPropertyValue("--signal"));
+  }
+
+  /* A trail read at a fractional distance behind its head. The dots never leave
+     their cell, this is a dot matrix, but the brightness between cells is
+     interpolated, so the train flows around the loop instead of stuttering from
+     cell to cell. */
+  function trailAt(pos, table) {
+    if (pos < 0 || pos >= table.length) return 0;
+    var lo = Math.floor(pos);
+    var next = table[lo + 1] === undefined ? 0 : table[lo + 1];
+    return table[lo] + (next - table[lo]) * (pos - lo);
+  }
+
+  // Unused by the current run; kept so a future corner-twist variant
+  // compiles. Signature unchanged from the 5x5 build.
+  function beat(head, step) {
+    var d = (((head - step + STEPS / 2) % STEPS) + STEPS) % STEPS - STEPS / 2;
+    return Math.max(0, 1 - Math.abs(d));
+  }
+
+  /* How bright one cell is at this point in the run. Straight from the
+     reference: a cell takes the brightest of the two trains that reach it, plus
+     a flash from the corner twist and the seam pulse at the centre. */
+  function cellOpacity(index, head) {
+    var opacity = 0.08;
+    var onLoop = LOOP_STEP[index];
+
+    if (onLoop >= 0) {
+      var alongFront = (head - onLoop + STEPS) % STEPS;
+      var alongBack = (head + STEPS / 2 - onLoop + STEPS) % STEPS;
+      opacity = Math.max(opacity, trailAt(alongFront, TAIL), trailAt(alongBack, BACK_TAIL));
+    }
+
+    return Math.min(1, opacity);
+  }
+
+  /* One frame at a point in the run. Used by the loop, and once on its own when
+     the visitor has asked for reduced motion. */
+  function paint(head) {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, BOX, BOX);
+
+    for (var index = 0; index < N * N; index++) {
+      var row = Math.floor(index / N);
+      var col = index % N;
+      var x = PAD + col * CELL + CELL / 2;
+      var y = PAD + row * CELL + CELL / 2;
+
+      var opacity = cellOpacity(index, head);
+      var dot = 2.0 + Math.max(0, (opacity - 0.06) / (1 - 0.06)) * 2.0;
+
+      // One contour per cell, not a hard lit/off threshold: every dot is always
+      // drawn, so the matrix reads as a surface that brightens and dims instead
+      // of as a handful of dots popping in and out.
+      ctx.fillStyle = rgba(palette.on, Math.min(1, opacity * 1.05));
+      ctx.beginPath();
+      ctx.arc(x, y, dot, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Where the head is, in cells, with the fraction kept. The head advances one
+     cell per STEPS of a lap, so one lap takes LAP_MS and then it goes round
+     again. */
+  function stepAt(now) {
+    return (((now - started) / LAP_MS) * STEPS) % STEPS;
+  }
+
+  function loop(now) {
+    if (done) return;
+    paint(stepAt(now));
+    raf = window.requestAnimationFrame(loop);
+  }
+
+  function startMatrix() {
+    sizeCanvas();
+    readPalette();
+    if (!ctx) return;
+    /* Under reduced motion the matrix is drawn once, mid sweep, and the loop
+       never starts. A loading indicator still has to say something is
+       happening; it does not have to move to say it, and the status line below
+       it is doing that job. Everything decorative on this site ignores that
+       preference by owner decision, this screen is not decorative. */
+    if (reducedMotion) {
+      paint(STEPS / 2);
+      return;
+    }
+    raf = window.requestAnimationFrame(loop);
+  }
+
+  function stopMatrix() {
+    if (raf) {
+      window.cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  }
+
+  function nameRole(name) {
+    overlay.setAttribute("aria-label", LABELS[name] || LABELS.generic);
+    if (name) overlay.setAttribute("data-role", name);
+    if (line) line.textContent = LINES[name] || LINES.generic;
+  }
+
+  function finish() {
+    if (done) return;
+    done = true;
+    window.clearTimeout(capTimer);
+    window.clearTimeout(readyTimer);
+    stopMatrix();
+    window.removeEventListener("keydown", onKey);
+
+    var main = document.querySelector("main");
+    if (main) main.removeAttribute("aria-busy");
+
+    // Removed, not faded: nothing animates once the loading is over.
+    if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+  }
+
+  function consoleReady() {
+    var waited = performance.now() - started;
+    if (waited >= MIN_MS) {
+      finish();
+      return;
+    }
+    readyTimer = window.setTimeout(finish, MIN_MS - waited);
+  }
+
+  function onKey(event) {
+    if (event.key === "Escape") finish();
+  }
+
+  overlay.addEventListener("pointerdown", finish);
+  window.addEventListener("keydown", onKey);
+
+  window.mfBoot = { role: nameRole, ready: consoleReady, finish: finish };
+
+  /* Follow the theme if it is toggled while the screen is up. */
+  new MutationObserver(function () {
+    readPalette();
+    if (reducedMotion) paint(STEPS / 2);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  var mainRegion = document.querySelector("main");
+  if (mainRegion) mainRegion.setAttribute("aria-busy", "true");
+
+  nameRole(null);
+  startMatrix();
+
+  capTimer = window.setTimeout(finish, CAP_MS);
+})();
+</script>
+<script>
+/* ==== console.js ==== */
+/* ==========================================================================
+   Meridian Freight - signed-in console
+   Three roles, three sets of modules, one shell. Every view is rendered from
+   a single in-memory state object that is mirrored into localStorage, so
+   registering inbound stock as the warehouse operator really does change what
+   the customer sees when they track that tracking ID.
+
+   No motion design here: the only transitions are on hover and active, which
+   answer a person's own action.
+
+   None of this is authentication or a database. The requirements document asks
+   for server-side verification and hashed passwords; this is the interface
+   those calls would feed.
+   ========================================================================== */
+
+/* The console is async now: it starts by asking the API who is signed in,
+   which means the whole module body has to be able to await. */
+(async function () {
+  "use strict";
+  var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  var TRACKING_ID = /^MF[0-9]{6,12}$/;
+
+  var ROLE_NAME = {
+    customer: "Customer",
+    warehouse: "Warehouse operator",
+    admin: "Administrator"
+  };
+
+  var ACTORS = {
+    customer: { name: "Nadia Rahman", email: "nadia@example.com" },
+    warehouse: { name: "Ops Dock", email: "ops.dock@meridian.example" },
+    admin: { name: "Ada Wong", email: "admin@meridian.example" }
+  };
+
+  var MODULES = [
+    { key: "warehouse", name: "Warehouse operations" },
+    { key: "tracking", name: "Package tracking" },
+    { key: "notifications", name: "Notifications" },
+    { key: "users", name: "User management" }
+  ];
+
+  var VIEWS = {
+    customer: [
+      { key: "track", name: "Track a parcel" },
+      { key: "notifications", name: "Notifications" }
+    ],
+    warehouse: [
+      { key: "inbound", name: "Inbound" },
+      { key: "outbound", name: "Outbound" },
+      { key: "stock", name: "Stock on hand" }
+    ],
+    admin: [
+      { key: "users", name: "Users" },
+      { key: "packages", name: "Parcels" },
+      { key: "permissions", name: "Permissions" },
+      { key: "audit", name: "Audit log" }
+    ]
+  };
+
+  /* Status vocabulary. The customer sees plain language; the floor sees the
+     operational word. Same record, two readings. */
+  var STATUS = {
+    received:  { floor: "Received",   customer: "At the terminal",    chip: "" },
+    stored:    { floor: "In stock",   customer: "At the terminal",    chip: "" },
+    loaded:    { floor: "Loaded",     customer: "Loaded for the run", chip: "chip--live" },
+    departed:  { floor: "Departed",   customer: "In transit",         chip: "chip--live" },
+    out:       { floor: "Out",        customer: "Out for delivery",   chip: "chip--live" },
+    delivered: { floor: "Delivered",  customer: "Delivered",          chip: "chip--ok" }
+  };
+
+  var IN_STOCK = ["received", "stored"];
+
+  /* ======================================================================
+     Storage
+     ====================================================================== */
+
+  /* ======================================================================
+     The API
+
+     This console used to keep its whole state in localStorage under
+     `mf-state-v1` and mirror its session under `mf-session`. Both are gone.
+     State now lives in SQLite behind the API, and the session is an HttpOnly
+     cookie this page cannot read, so no script here can promote itself to
+     another role.
+
+     Every write answers with the authoritative state, so the client adopts it
+     wholesale and never has to merge two views of the same record.
+     ====================================================================== */
+
+  async function api(method, path, body) {
+    var options = { method: method, credentials: "same-origin" };
+    if (body !== undefined) {
+      options.headers = { "Content-Type": "application/json" };
+      options.body = JSON.stringify(body);
+    }
+
+    var response;
+    try {
+      response = await window.fetch("/api" + path, options);
+    } catch (err) {
+      throw new Error("The server is unreachable. Start it with node server/server.mjs, then reload.");
+    }
+
+    var data = null;
+    try { data = await response.json(); } catch (err) { data = null; }
+
+    if (!response.ok) {
+      throw new Error((data && data.error) || "The request failed.");
+    }
+    return data;
+  }
+
+  /* A write. The state the server returns is the state from now on. */
+  async function push(method, path, body) {
+    var data = await api(method, path, body);
+    if (data && data.state) state = data.state;
+    return data;
+  }
+
+  /* Boot. The cookie authenticates the request, so one call answers both "who
+     is signed in" and "what may they see". There is deliberately no URL
+     fallback: `?role=admin` used to open the administrator console by itself. */
+  async function loadSession() {
+    try {
+      return await api("GET", "/session");
+    } catch (err) {
+      return null;
+    }
+  }
+
+  async function signOut() {
+    try { await api("DELETE", "/session"); } catch (err) { /* leaving anyway */ }
+  }
+
+  /* ======================================================================
+     Helpers
+     ====================================================================== */
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+
+  /* ======================================================================
+     Barcode: Code 128 subset B
+
+     The tracking ID was already printed next to a .barcode div painted with a
+     repeating-linear-gradient: identical stripes for every parcel, derived from
+     nothing. This is the same label carrying the ID as bars a scanner reads.
+
+     Each symbol is six element widths (bar, space, bar, space, bar, space)
+     summing to 11 modules; the stop symbol is seven summing to 13. The check
+     symbol is mod 103 over (start + value x position), so a scanner rejects a
+     smudged or truncated label instead of reading it as a different parcel.
+     That matters here: the ID is the only thing that identifies a shipment.
+
+     Drawn as SVG, one <rect> per bar: sharp at any size and in print, and every
+     bar is an exact module count, so the output can be verified by counting
+     rather than by eye.
+     ====================================================================== */
+
+  var CODE128 = [
+    "212222", "222122", "222221", "121223", "121322", "131222", "122213", "122312",
+    "132212", "221213", "221312", "231212", "112232", "122132", "122231", "113222",
+    "123122", "123221", "223211", "221132", "221231", "213212", "223112", "312131",
+    "311222", "321122", "321221", "312212", "322112", "322211", "212123", "212321",
+    "232121", "111323", "131123", "131321", "112313", "132113", "132311", "211313",
+    "231113", "231311", "112133", "112331", "132131", "113123", "113321", "133121",
+    "313121", "211331", "231131", "213113", "213311", "213131", "311123", "311321",
+    "331121", "312113", "312311", "332111", "314111", "221411", "431111", "111224",
+    "111422", "121124", "121421", "141122", "141221", "112214", "112412", "122114",
+    "122411", "142112", "142211", "241211", "221114", "413111", "241112", "134111",
+    "111242", "121142", "121241", "114212", "124112", "124211", "411212", "421112",
+    "421211", "212141", "214121", "412121", "111143", "111341", "131141", "114113",
+    "114311", "411113", "411311", "113141", "114131", "311141", "411131", "211412",
+    "211214", "211232", "2331112"
+  ];
+
+  /* 104 = Start B, 106 = Stop. Subset B covers ASCII 32-126, which is every
+     character a tracking ID can contain; anything else returns null so the
+     label renders nothing rather than bars that encode something else. */
+  function barcodeBars(id) {
+    var values = [];
+    for (var i = 0; i < id.length; i++) {
+      var code = id.charCodeAt(i);
+      if (code < 32 || code > 126) return null;
+      values.push(code - 32);
+    }
+    if (!values.length) return null;
+
+    var sum = 104;
+    for (var j = 0; j < values.length; j++) sum += values[j] * (j + 1);
+    var symbols = [104].concat(values, [sum % 103, 106]);
+
+    var x = 0;
+    var rects = "";
+    for (var s = 0; s < symbols.length; s++) {
+      var widths = CODE128[symbols[s]];
+      for (var w = 0; w < widths.length; w++) {
+        var n = Number(widths.charAt(w));
+        if (w % 2 === 0) rects += '<rect x="' + x + '" y="0" width="' + n + '" height="40"/>';
+        x += n;
+      }
+    }
+    return { rects: rects, modules: x };
+  }
+
+  /* Ten modules of quiet zone each side, which is the minimum Code 128 asks for
+     and the reason a printed label cannot be trimmed flush to the bars. */
+  function barcodeLabel(id, compact) {
+    var encoded = barcodeBars(id);
+    if (!encoded) return "";
+
+    var quiet = 10;
+    return '<div class="barcode' + (compact ? " barcode--sm" : "") + '">' +
+      '<svg class="barcode__svg" viewBox="0 0 ' + (encoded.modules + quiet * 2) + ' 40"' +
+        ' preserveAspectRatio="none" shape-rendering="crispEdges"' +
+        ' role="img" aria-label="Code 128 barcode for tracking ID ' + esc(id) + '">' +
+        '<g transform="translate(' + quiet + ',0)" fill="#111">' + encoded.rects + "</g>" +
+      "</svg>" +
+      '<span class="barcode__text" aria-hidden="true">' + esc(id) + "</span>" +
+    "</div>";
+  }
+
+  /* --- reading the label back with the camera ---
+     BarcodeDetector is not present in the browser bundled with this project,
+     so the camera reads the same symbol table the printer writes. A column of
+     pixels is dark where a bar crosses it; the widths of those runs are the
+     six element widths in CODE128. Every data symbol is 11 modules wide, the
+     stop symbol 13, so the module size is measured per symbol rather than
+     guessed once. That tolerates a label held at a slight angle. */
+  function symbolAt(runs, at, pattern, maxError) {
+    var len = pattern.length;
+    if (at + len > runs.length) return null;
+    var total = 0;
+    var width = 0;
+    for (var k = 0; k < len; k++) {
+      var run = runs[at + k];
+      if (!run || run.dark !== (k % 2 === 0)) return null;
+      var units = Number(pattern.charAt(k));
+      total += units;
+      width += run.width;
+    }
+    var module = width / total;
+    if (module < 1) return null;
+    var error = 0;
+    for (var j = 0; j < len; j++) {
+      error += Math.abs(runs[at + j].width - Number(pattern.charAt(j)) * module) / module;
+    }
+    error /= len;
+    return error <= (maxError || 0.42) ? { error: error, next: at + len } : null;
+  }
+
+  function bestSymbol(runs, at) {
+    var best = null;
+    for (var value = 0; value < CODE128.length; value++) {
+      if (value === 104 || value === 106) continue; // start and stop are matched by shape
+      var hit = symbolAt(runs, at, CODE128[value]);
+      if (hit && (!best || hit.error < best.error)) {
+        best = { value: value, next: hit.next, error: hit.error };
+      }
+    }
+    return best;
+  }
+
+  function decodeRuns(runs) {
+    for (var s = 0; s < runs.length; s++) {
+      if (!runs[s].dark || (s && runs[s - 1].dark)) continue; // a start bar follows a quiet zone
+      var start = symbolAt(runs, s, CODE128[104], 0.3);
+      if (!start) continue;
+
+      var values = [];
+      var at = start.next;
+      var stop = false;
+      for (var guard = 0; guard < 40; guard++) {
+        // The stop pattern is seven bars and spaces, so a loose match here
+        // ends the label early on ordinary data. Demand a clean fit and a
+        // trailing quiet-zone run before believing it.
+        var tail = symbolAt(runs, at, CODE128[106], 0.22);
+        if (tail && runs[tail.next] && !runs[tail.next].dark) { stop = true; break; }
+        var symbol = bestSymbol(runs, at);
+        if (!symbol) break;
+        values.push(symbol.value);
+        at = symbol.next;
+      }
+      if (!stop || values.length < 3) continue;
+
+      var check = values.pop();
+      var sum = 104;
+      for (var i = 0; i < values.length; i++) sum += values[i] * (i + 1);
+      if (sum % 103 !== check) continue; // a smudged read must not become another ID
+
+      var text = "";
+      for (var j = 0; j < values.length; j++) text += String.fromCharCode(values[j] + 32);
+      return text;
+    }
+    return null;
+  }
+
+  function columnRuns(image, yFrom, yTo) {
+    var width = image.width;
+    var pixels = image.data;
+    var totals = new Float32Array(width);
+    var rows = 0;
+    for (var y = yFrom; y < yTo; y += 2) {
+      rows++;
+      var base = y * width * 4;
+      for (var x = 0; x < width; x++) {
+        var i = base + x * 4;
+        if ((pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3 < 128) totals[x]++;
+      }
+    }
+    if (!rows) return [];
+
+    var lo = Infinity;
+    var hi = -Infinity;
+    for (var c = 0; c < width; c++) {
+      var share = totals[c] / rows;
+      if (share < lo) lo = share;
+      if (share > hi) hi = share;
+    }
+    if (hi - lo < 0.12) return []; // the frame has no usable contrast
+
+    var cut = lo + (hi - lo) / 2;
+    var runs = [];
+    for (var p = 0; p < width; p++) {
+      var dark = totals[p] / rows > cut;
+      if (!runs.length || runs[runs.length - 1].dark !== dark) runs.push({ dark: dark, width: 1 });
+      else runs[runs.length - 1].width++;
+    }
+    return runs;
+  }
+
+  function esc(value) {
+    return String(value === null || value === undefined ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
+  function kg(n) { return (Math.round(n * 10) / 10).toFixed(1) + " kg"; }
+
+  function stamp(iso) {
+    var d = new Date(iso);
+    var date = d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+    var time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+    return date + " " + time;
+  }
+
+  function startOfToday() {
+    var d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+
+  function today(iso) { return iso ? new Date(iso).getTime() >= startOfToday() : false; }
+
+  /* A record can have an empty checkpoint list only if it was damaged before
+     the server began refusing that; these guards keep one such row from
+     blanking a whole screen. */
+  function firstCheckpoint(pkg) { return pkg.history && pkg.history.length ? pkg.history[0] : null; }
+  function lastCheckpoint(pkg) { return pkg.history && pkg.history.length ? pkg.history[pkg.history.length - 1] : null; }
+  function firstAt(pkg) { var step = firstCheckpoint(pkg); return step ? step.at : null; }
+  function lastAt(pkg) { var step = lastCheckpoint(pkg); return step ? step.at : null; }
+  function when(iso) { return iso ? stamp(iso) : "No checkpoints"; }
+
+  /* The next scheduled run, on the half hour, exactly as the sign-in page
+     counts it down. Loading and departure both stamp the run they belong to. */
+  function nextRun() {
+    var now = new Date();
+    var target = new Date(now);
+    target.setSeconds(0, 0);
+    if (now.getMinutes() < 30) target.setMinutes(30);
+    else { target.setHours(target.getHours() + 1); target.setMinutes(0); }
+    return target.toTimeString().slice(0, 5);
+  }
+
+  function chip(statusKey) {
+    var s = STATUS[statusKey] || STATUS.received;
+    return '<span class="chip ' + s.chip + '">' + esc(s.floor) + "</span>";
+  }
+
+  /* Handling is a set stored as one comma-separated column, so "Cold, Fragile"
+     renders as two tags rather than one long one. */
+  var HANDLING_TAGS = ["Fragile", "Cold", "Dangerous Goods", "Keep Upright"];
+
+  function handlingTags(handling) {
+    return String(handling || "Standard").split(",")
+      .map(function (tag) { return tag.trim(); })
+      .filter(Boolean);
+  }
+
+  function hasHandling(pkg, tag) { return handlingTags(pkg.handling).indexOf(tag) > -1; }
+
+  function handlingTag(handling) {
+    return handlingTags(handling).map(function (tag) {
+      var attn = tag === "Cold" || tag === "Dangerous Goods";
+      return '<span class="chip' + (attn ? " chip--attn" : "") + '">' + esc(tag) + "</span>";
+    }).join(" ");
+  }
+
+  function handlingChecks(selected) {
+    var picked = handlingTags(selected);
+    return HANDLING_TAGS.map(function (tag) {
+      return '<label class="check"><input type="checkbox" name="handling" value="' + esc(tag) + '"' +
+        (picked.indexOf(tag) > -1 ? " checked" : "") + "> <span>" + esc(tag) + "</span></label>";
+    }).join("");
+  }
+
+  function checkedHandling(form) {
+    var tags = [];
+    each(form.querySelectorAll('input[name="handling"]:checked'), function (box) { tags.push(box.value); });
+    return tags.length ? tags.join(", ") : "Standard";
+  }
+
+  function findPackage(id) {
+    var wanted = String(id).trim().toUpperCase();
+    for (var i = 0; i < state.packages.length; i++) {
+      if (state.packages[i].id === wanted) return state.packages[i];
+    }
+    return null;
+  }
+
+  function inStock() {
+    return state.packages.filter(function (p) { return IN_STOCK.indexOf(p.status) > -1; });
+  }
+
+  function mine() {
+    return state.packages.filter(function (p) { return p.email === session.email; });
+  }
+
+  function nextTrackingId() {
+    var highest = 248117300;
+    for (var i = 0; i < state.packages.length; i++) {
+      var n = parseInt(state.packages[i].id.slice(2), 10);
+      if (!isNaN(n) && n > highest) highest = n;
+    }
+    return "MF" + (highest + 1);
+  }
+
+  /* ======================================================================
+     Session and shell
+     ====================================================================== */
+
+  var boot = await loadSession();
+  if (!boot) {
+    window.__mfGo("signin");
+    return;
+  }
+
+  var session = boot.user;
+  var state = boot.state;
+  var module = null;         // current module key within the role
+  var flash = null;          // one status line, shown by the next render
+  var trackResult = null;    // last tracked id, so a re-render keeps the card
+  var pendingDelete = null;  // account whose Delete button is asking for a second click
+  var passwordFor = null;    // account whose password form is open
+  var editingPackage = null;      // parcel whose editor row is expanded
+  var pendingParcelDelete = null; // parcel whose Delete button is asking for a second click
+
+  function setFlash(kind, text) { flash = { kind: kind, text: text }; }
+
+  function statusHtml() {
+    if (!flash) return '<p class="status" role="status" aria-live="polite"></p>';
+    var html = '<p class="status" role="status" aria-live="polite" data-kind="' +
+      flash.kind + '">' + esc(flash.text) + "</p>";
+    flash = null;
+    return html;
+  }
+
+  /* A refused form must not re-render. Re-rendering rebuilds the form from the
+     state, which throws away what the person typed and erases the field errors
+     that were just written. A refusal updates the status line in place instead.
+     Only a success re-renders, and there the reset is the point. */
+  function showStatus(kind, text) {
+    var el = document.querySelector("#work .status");
+    if (!el) return;
+    el.textContent = text;
+    el.dataset.kind = kind;
+  }
+
+  function render() {
+    var views = VIEWS[session.role];
+
+    var rail = "";
+    for (var i = 0; i < views.length; i++) {
+      var v = views[i];
+      rail += '<button class="rail__item" type="button" data-module="' + v.key + '"' +
+        (v.key === module ? ' aria-current="page"' : "") + ">" +
+        '<span class="rail__name">' + esc(v.name) + "</span>" + countBadge(v.key) + "</button>";
+    }
+    $("rail").innerHTML = rail;
+
+    $("who-name").textContent = session.name;
+    $("who-role").textContent = ROLE_NAME[session.role];
+
+    var work = $("work");
+    work.dataset.module = module;
+    work.innerHTML = viewHtml(module);
+  }
+
+  function countBadge(key) {
+    var n = null;
+    if (key === "stock") n = inStock().length;
+    if (key === "outbound") n = state.packages.filter(function (p) { return p.status === "loaded"; }).length;
+    if (key === "notifications") n = unread().length;
+    if (key === "users") n = state.users.length;
+    if (n === null) return "";
+    return '<span class="rail__count">' + n + "</span>";
+  }
+
+  function goTo(key) {
+    module = key;
+    trackResult = null;
+    flash = null;
+    try { window.location.hash = key; } catch (err) { /* ignore */ }
+    render();
+
+    // A keyboard-wedge scanner types into whatever is focused. On Inbound that
+    // must be the scan field, or the first label of the day goes into the manual
+    // registration form instead. Everywhere else the work area takes focus so a
+    // screen reader announces the new module; preventScroll keeps the heading
+    // out from under the sticky bar.
+    if (key === "inbound" && session.role !== "customer") {
+      focusScan();
+    } else {
+      $("work").focus({ preventScroll: true });
+    }
+    window.scrollTo(0, 0);
+  }
+
+  /* ======================================================================
+     Customer views
+     ====================================================================== */
+
+  /* Notifications are derived from the checkpoints of the customer's own
+     parcels, so they can never claim something the history does not say. */
+  function notifications() {
+    var out = [];
+    var own = mine();
+    for (var i = 0; i < own.length; i++) {
+      var p = own[i];
+      for (var h = p.history.length - 1; h >= 0; h--) {
+        var step = p.history[h];
+        out.push({
+          key: p.id + "#" + h,
+          at: step.at,
+          title: p.id + " " + step.label,
+          body: step.place + ". " + p.pieces + " piece" + (p.pieces === 1 ? "" : "s") +
+            ", " + kg(p.weight) + ", " + p.handling + ".",
+          kind: h === p.history.length - 1 ? "Status update" : "Checkpoint"
+        });
+      }
+    }
+    out.sort(function (a, b) { return new Date(b.at) - new Date(a.at); });
+    return out;
+  }
+
+  function unread() {
+    return notifications().filter(function (n) { return state.read.indexOf(n.key) < 0; });
+  }
+
+  function trackCard(pkg) {
+    var steps = "";
+    for (var i = 0; i < pkg.history.length; i++) {
+      var s = pkg.history[i];
+      steps += '<li class="step">' +
+        '<span class="step__num" aria-hidden="true">' + (i + 1) + "</span>" +
+        '<div class="step__body">' +
+          '<p class="step__label">' + esc(s.label) + "</p>" +
+          '<p class="step__meta">' + esc(s.place) + " · " + stamp(s.at) + "</p>" +
+        "</div></li>";
+    }
+
+    var status = STATUS[pkg.status] || STATUS.received;
+    var last = lastCheckpoint(pkg);
+    var lastLine = last
+      ? "Last checkpoint " + esc(last.place) + " at " + stamp(last.at) + ". "
+      : "No checkpoints have been recorded yet. ";
+
+    return '<div class="frame">' +
+      '<div class="frame__rule" aria-hidden="true"></div>' +
+      '<div class="frame__body">' +
+        '<div class="panel__head" style="border-bottom:1px solid var(--rule);padding:0 0 12px">' +
+          "<div>" +
+            '<p class="frame__label">Tracking ID</p>' +
+            '<p class="frame__id">' + esc(pkg.id) + "</p>" +
+          "</div>" +
+          barcodeLabel(pkg.id) +
+        "</div>" +
+        '<p style="margin-top:12px"><span class="chip ' + status.chip + '">' +
+          esc(status.customer) + "</span></p>" +
+        '<p style="margin-top:10px;font-size:14px;color:var(--ink-soft)">' +
+          lastLine +
+          "Consignee " + esc(pkg.consignee) + ", destination " + esc(pkg.destination) + "." +
+        "</p>" +
+        '<dl class="figures" style="margin-top:16px">' +
+          figure("Pieces", String(pkg.pieces)) +
+          figure("Weight", kg(pkg.weight)) +
+          figure("Handling", esc(pkg.handling)) +
+          figure("Checkpoints", String(pkg.history.length)) +
+        "</dl>" +
+        '<h2 class="panel__title" style="margin:18px 0 12px">Tracking history</h2>' +
+        (pkg.history.length
+          ? '<ol class="steps">' + steps + "</ol>"
+          : '<p class="empty">No checkpoints have been recorded for this parcel.</p>') +
+      "</div></div>";
+  }
+
+  function figure(name, value) {
+    return '<div class="figure"><span class="figure__name">' + name +
+      '</span><span class="figure__value">' + value + "</span></div>";
+  }
+
+  function viewTrack() {
+    var own = mine();
+    var links = "";
+    for (var i = 0; i < own.length; i++) {
+      links += '<button class="link" type="button" data-track="' + esc(own[i].id) + '">' +
+        esc(own[i].id) + "</button>";
+    }
+
+    return head("Track a parcel",
+        "Search any tracking ID for its current status, its location updates and its full checkpoint history.") +
+      statusHtml() +
+      '<div class="panel"><div class="panel__body">' +
+        '<form class="form" id="track-form" novalidate>' +
+          '<div class="form__row">' +
+            '<div class="field">' +
+              '<label class="field__label" for="f-tracking">Tracking ID</label>' +
+              '<input class="field__input" id="f-tracking" name="tracking" type="text"' +
+              ' placeholder="MF248117306" autocomplete="off" spellcheck="false"' +
+              ' aria-describedby="err-tracking">' +
+              '<p class="field__error" id="err-tracking" role="alert"></p>' +
+            "</div>" +
+            '<div class="field field--action">' +
+              '<button class="btn" type="submit">Track parcel</button>' +
+            "</div>" +
+          "</div>" +
+        "</form>" +
+        '<div class="links" style="margin-top:14px">' + links + "</div>" +
+      "</div></div>" +
+      (trackResult ? trackCard(trackResult) : "");
+  }
+
+  function viewNotifications() {
+    var list = notifications();
+    var pending = unread();
+    var body = "";
+
+    if (!list.length) {
+      body = '<p class="empty">No notifications yet. Updates appear here as your parcels move.</p>';
+    } else {
+      for (var i = 0; i < list.length; i++) {
+        var n = list[i];
+        var isRead = state.read.indexOf(n.key) > -1;
+        body += '<div class="note' + (isRead ? " note--read" : "") + '">' +
+          '<span class="note__dot" aria-hidden="true"></span>' +
+          "<div>" +
+            '<p class="note__title">' + esc(n.title) + "</p>" +
+            '<p class="note__body">' + esc(n.body) + "</p>" +
+            '<p class="note__meta">' + esc(n.kind) + " · " + stamp(n.at) + "</p>" +
+          "</div></div>";
+      }
+    }
+
+    return head("Notifications",
+        "In-app status updates and delivery checkpoint notices for your parcels.") +
+      statusHtml() +
+      '<div class="panel">' +
+        '<div class="panel__head">' +
+          '<h2 class="panel__title">Your updates</h2>' +
+          '<div class="panel__actions">' +
+            '<span class="panel__note">' + pending.length + " unread of " + list.length + "</span>" +
+            (list.length
+              ? '<button class="btn btn--ghost btn--sm" type="button" data-action="read-all">Mark all as read</button>'
+              : "") +
+          "</div>" +
+        "</div>" +
+        '<div class="notes">' + body + "</div>" +
+      "</div>";
+  }
+
+  /* ======================================================================
+     Warehouse views
+     ====================================================================== */
+
+  function viewInbound() {
+    var todayCount = state.packages.filter(function (p) { return today(firstAt(p)); }).length;
+    var stock = inStock();
+    var pieces = stock.reduce(function (a, p) { return a + p.pieces; }, 0);
+    var weight = stock.reduce(function (a, p) { return a + p.weight; }, 0);
+
+    var recent = state.packages.slice().sort(function (a, b) {
+      return new Date(firstAt(b) || 0) - new Date(firstAt(a) || 0);
+    }).slice(0, 8);
+
+    var rows = "";
+    for (var i = 0; i < recent.length; i++) {
+      var p = recent[i];
+      rows += "<tr>" +
+        '<td class="id">' + esc(p.id) + "</td>" +
+        '<td class="barcode-cell">' + barcodeLabel(p.id, true) + "</td>" +
+        "<td>" + esc(p.consignee) + "</td>" +
+        "<td>" + esc(p.destination) + "</td>" +
+        '<td class="num">' + p.pieces + "</td>" +
+        '<td class="num">' + kg(p.weight) + "</td>" +
+        "<td>" + handlingTag(p.handling) + "</td>" +
+        '<td class="num">' + when(firstAt(p)) + "</td>" +
+        "<td>" + chip(p.status) + "</td>" +
+      "</tr>";
+    }
+
+    return head("Inbound",
+        "Register goods at the dock. A registered parcel is written to inventory, and its tracking history starts here.") +
+      statusHtml() +
+      '<div class="panel scan-panel">' +
+        '<div class="panel__head">' +
+          '<h2 class="panel__title">Scan to receive</h2>' +
+          '<span class="panel__note">Camera, barcode scanner or manual entry</span>' +
+        "</div>" +
+        '<div class="panel__body">' +
+          '<form class="form" id="scan-form" novalidate>' +
+            '<div class="form__row">' +
+              '<div class="field">' +
+                '<label class="field__label" for="f-scan">Parcel barcode</label>' +
+                '<input class="field__input" id="f-scan" name="tracking" type="text"' +
+                  ' placeholder="MF248117306" autocomplete="off" spellcheck="false" autofocus' +
+                  ' aria-describedby="err-scan">' +
+                '<p class="field__hint">Open the camera to read a Code 128 label, use a USB or Bluetooth scanner, ' +
+                  "or type the tracking ID and press Enter.</p>" +
+                '<p class="field__error" id="err-scan" role="alert"></p>' +
+              "</div>" +
+              '<div class="field field--action">' +
+                '<div class="actions">' +
+                  '<button class="btn btn--ghost" type="button" data-camera-open>Open camera</button>' +
+                  '<button class="btn" type="submit">Receive parcel</button>' +
+                "</div>" +
+              "</div>" +
+            "</div>" +
+          "</form>" +
+        "</div>" +
+      "</div>" +
+      '<div class="figures">' +
+        figure("Received today", num(todayCount)) +
+        figure("Parcels in stock", num(stock.length)) +
+        figure("Pieces in stock", num(pieces)) +
+        figure("Weight in stock", kg(weight)) +
+      "</div>" +
+
+      '<div class="panel"><div class="panel__body">' +
+        '<form class="form" id="inbound-form" novalidate>' +
+          '<div class="form__row">' +
+            '<div class="field">' +
+              '<label class="field__label" for="f-id">Tracking ID</label>' +
+              '<input class="field__input" id="f-id" name="id" type="text" value="' +
+                esc(nextTrackingId()) + '" autocomplete="off" spellcheck="false" aria-describedby="err-id">' +
+              '<p class="field__hint">Issued at the dock, MF then digits. Must be unique.</p>' +
+              '<p class="field__error" id="err-id" role="alert"></p>' +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-consignee-given">Given name</label>' +
+              '<input class="field__input" id="f-consignee-given" name="consigneeGiven" type="text"' +
+              ' placeholder="e.g. John" autocomplete="off" aria-describedby="err-consignee">' +
+              '<p class="field__error" id="err-consignee" role="alert"></p>' +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-consignee-middle">Middle name</label>' +
+              '<input class="field__input" id="f-consignee-middle" name="consigneeMiddle" type="text"' +
+              ' placeholder="Optional, e.g. M." autocomplete="off" aria-describedby="err-consignee">' +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-consignee-surname">Surname</label>' +
+              '<input class="field__input" id="f-consignee-surname" name="consigneeSurname" type="text"' +
+              ' placeholder="e.g. Doe" autocomplete="off" aria-describedby="err-consignee">' +
+            "</div>" +
+          "</div>" +
+          '<div class="form__row">' +
+            '<div class="field">' +
+              '<label class="field__label" for="f-email">Customer email</label>' +
+              '<input class="field__input" id="f-email" name="email" type="email" inputmode="email"' +
+              ' placeholder="name@example.com" autocomplete="off" spellcheck="false" aria-describedby="err-email">' +
+              '<p class="field__error" id="err-email" role="alert"></p>' +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-phone">Contact phone</label>' +
+              '<input class="field__input" id="f-phone" name="phone" type="tel"' +
+              ' placeholder="e.g. +852 1234 5678" autocomplete="off" aria-describedby="err-phone">' +
+              '<p class="field__hint">Digits and symbols only: + - ( )</p>' +
+              '<p class="field__error" id="err-phone" role="alert"></p>' +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-destinationCountry">Country</label>' +
+              '<input class="field__input" id="f-destinationCountry" name="destinationCountry" type="text"' +
+              ' placeholder="e.g. Hong Kong" autocomplete="off" aria-describedby="err-destination">' +
+              '<p class="field__error" id="err-destination" role="alert"></p>' +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-destinationRegion">Region</label>' +
+              '<input class="field__input" id="f-destinationRegion" name="destinationRegion" type="text"' +
+              ' placeholder="e.g. Kowloon" autocomplete="off" aria-describedby="err-destination">' +
+            "</div>" +
+          "</div>" +
+          '<div class="form__row">' +
+            '<div class="field">' +
+              '<label class="field__label" for="f-destinationCity">City</label>' +
+              '<input class="field__input" id="f-destinationCity" name="destinationCity" type="text"' +
+              ' placeholder="e.g. Kwai Chung" autocomplete="off" aria-describedby="err-destination">' +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-destinationStreet1">Street line 1</label>' +
+              '<input class="field__input" id="f-destinationStreet1" name="destinationStreet1" type="text"' +
+              ' placeholder="e.g. 123 King\'s Road" autocomplete="off" aria-describedby="err-destination">' +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-destinationStreet2">Street line 2</label>' +
+              '<input class="field__input" id="f-destinationStreet2" name="destinationStreet2" type="text"' +
+              ' placeholder="e.g. Unit 4B" autocomplete="off" aria-describedby="err-destination">' +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-destinationZip">ZIP code</label>' +
+              '<input class="field__input" id="f-destinationZip" name="destinationZip" type="text"' +
+              ' placeholder="e.g. 999077" autocomplete="off" aria-describedby="err-destination">' +
+            "</div>" +
+          "</div>" +
+          '<div class="form__row">' +
+            '<div class="field">' +
+              '<label class="field__label" for="f-pieces">Pieces</label>' +
+              '<input class="field__input" id="f-pieces" name="pieces" type="number" min="1" max="999"' +
+              ' step="1" inputmode="numeric" value="1" aria-describedby="err-pieces">' +
+              '<p class="field__error" id="err-pieces" role="alert"></p>' +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-weight">Weight, kg</label>' +
+              '<input class="field__input" id="f-weight" name="weight" type="number" min="0.1" max="2000"' +
+              ' step="0.1" inputmode="decimal" value="1.0" aria-describedby="err-weight">' +
+              '<p class="field__error" id="err-weight" role="alert"></p>' +
+            "</div>" +
+            '<div class="field">' +
+              '<span class="field__label">Handling</span>' +
+              '<div class="checks">' + handlingChecks("Standard") + "</div>" +
+              '<p class="field__hint">Tick everything that applies. Leave all clear for standard freight.</p>' +
+            "</div>" +
+          "</div>" +
+          '<div class="actions">' +
+            '<button class="btn" type="submit">Register inbound parcel</button>' +
+          "</div>" +
+        "</form>" +
+      "</div></div>" +
+
+      '<div class="panel">' +
+        '<div class="panel__head">' +
+          '<h2 class="panel__title">Recent inbound</h2>' +
+          '<span class="panel__note">Newest first, last 8</span>' +
+        "</div>" +
+        '<div class="scroll"><table class="table table--wide">' +
+          "<thead><tr><th>Tracking ID</th><th>Label</th><th>Consignee</th><th>Destination</th><th>Pieces</th>" +
+          "<th>Weight</th><th>Handling</th><th>Received</th><th>Status</th></tr></thead>" +
+          '<tbody id="inbound-rows">' + rows + "</tbody>" +
+        "</table></div>" +
+      "</div>";
+  }
+
+  function viewOutbound() {
+    var ready = inStock();
+    var loaded = state.packages.filter(function (p) { return p.status === "loaded"; });
+    var departed = state.packages.filter(function (p) {
+      return (p.status === "departed" || p.status === "out") && today(lastAt(p));
+    });
+    var run = nextRun();
+
+    function readyRows() {
+      var html = "";
+      for (var i = 0; i < ready.length; i++) {
+        var p = ready[i];
+        html += "<tr>" +
+          '<td class="id">' + esc(p.id) + "</td>" +
+          "<td>" + esc(p.destination) + "</td>" +
+          '<td class="num">' + p.pieces + "</td>" +
+          '<td class="num">' + kg(p.weight) + "</td>" +
+          "<td>" + handlingTag(p.handling) + "</td>" +
+          '<td><button class="btn btn--ghost btn--sm" type="button" data-load="' + esc(p.id) +
+            '">Load to run ' + run + "</button></td>" +
+        "</tr>";
+      }
+      return html;
+    }
+
+    function loadedRows() {
+      var html = "";
+      for (var i = 0; i < loaded.length; i++) {
+        var p = loaded[i];
+        html += "<tr>" +
+          '<td class="id">' + esc(p.id) + "</td>" +
+          "<td>" + esc(p.destination) + "</td>" +
+          '<td class="num">' + p.pieces + "</td>" +
+          "<td>" + chip(p.status) + "</td>" +
+          '<td><button class="btn btn--sm" type="button" data-depart="' + esc(p.id) +
+            '">Depart on run ' + run + "</button></td>" +
+        "</tr>";
+      }
+      return html;
+    }
+
+    var departedRows = "";
+    for (var i = 0; i < departed.length; i++) {
+      var p = departed[i];
+      departedRows += "<tr>" +
+        '<td class="id">' + esc(p.id) + "</td>" +
+        "<td>" + esc(p.destination) + "</td>" +
+        '<td class="num">' + p.pieces + "</td>" +
+        "<td>" + handlingTag(p.handling) + "</td>" +
+        '<td class="num">' + when(lastAt(p)) + "</td>" +
+        "<td>" + chip(p.status) + "</td>" +
+      "</tr>";
+    }
+
+    return head("Outbound",
+        "Load stock onto the next run and let it depart. Departing takes the parcel out of stock and writes the checkpoint the customer will read.") +
+      statusHtml() +
+      '<div class="figures">' +
+        figure("Ready to load", num(ready.length)) +
+        figure("On the run", num(loaded.length)) +
+        figure("Departed today", num(departed.length)) +
+        figure("Next run", run) +
+      "</div>" +
+
+      '<div class="panel">' +
+        '<div class="panel__head">' +
+          '<h2 class="panel__title">Ready to load</h2>' +
+          '<span class="panel__note">Parcels in stock, oldest first on the floor</span>' +
+        "</div>" +
+        (ready.length
+          ? '<div class="scroll"><table class="table table--wide">' +
+              "<thead><tr><th>Tracking ID</th><th>Destination</th><th>Pieces</th><th>Weight</th>" +
+              "<th>Handling</th><th>Action</th></tr></thead><tbody id=\"ready-rows\">" + readyRows() + "</tbody></table></div>" +
+            '<div class="panel__foot"><button class="btn btn--ghost btn--sm" type="button" data-action="load-all">' +
+              "Load everything on the floor to run " + run + "</button></div>"
+          : '<p class="empty">Nothing on the floor. Registered parcels appear here waiting for a run.</p>') +
+      "</div>" +
+
+      '<div class="panel">' +
+        '<div class="panel__head">' +
+          '<h2 class="panel__title">On the run</h2>' +
+          '<span class="panel__note">Loaded, not yet departed</span>' +
+        "</div>" +
+        (loaded.length
+          ? '<div class="scroll"><table class="table table--wide">' +
+              "<thead><tr><th>Tracking ID</th><th>Destination</th><th>Pieces</th><th>Status</th>" +
+              "<th>Action</th></tr></thead><tbody id=\"run-rows\">" + loadedRows() + "</tbody></table></div>" +
+            '<div class="panel__foot"><button class="btn btn--sm" type="button" data-action="depart-all">' +
+              "Depart run " + run + " with " + loaded.length + " parcel" + (loaded.length === 1 ? "" : "s") +
+              "</button></div>"
+          : '<p class="empty">No parcels loaded. Load stock above to build the run.</p>') +
+      "</div>" +
+
+      '<div class="panel">' +
+        '<div class="panel__head">' +
+          '<h2 class="panel__title">Departed today</h2>' +
+          '<span class="panel__note">Left the terminal</span>' +
+        "</div>" +
+        (departed.length
+          ? '<div class="scroll"><table class="table table--wide">' +
+              "<thead><tr><th>Tracking ID</th><th>Destination</th><th>Pieces</th><th>Handling</th>" +
+              "<th>Departed</th><th>Status</th></tr></thead><tbody id=\"departed-rows\">" + departedRows + "</tbody></table></div>"
+          : '<p class="empty">No runs have left the terminal today.</p>') +
+      "</div>";
+  }
+
+  function viewStock() {
+    var stock = inStock();
+    var pieces = stock.reduce(function (a, p) { return a + p.pieces; }, 0);
+    var weight = stock.reduce(function (a, p) { return a + p.weight; }, 0);
+    var cold = stock.filter(function (p) { return hasHandling(p, "Cold"); }).length;
+    var fragile = stock.filter(function (p) { return hasHandling(p, "Fragile"); }).length;
+
+    var rows = "";
+    var sorted = stock.slice().sort(function (a, b) {
+      return new Date(firstAt(a) || 0) - new Date(firstAt(b) || 0);
+    });
+    for (var i = 0; i < sorted.length; i++) {
+      var p = sorted[i];
+      rows += "<tr>" +
+        '<td class="id">' + esc(p.id) + "</td>" +
+        "<td>" + esc(p.consignee) + "</td>" +
+        "<td>" + esc(p.destination) + "</td>" +
+        '<td class="num">' + p.pieces + "</td>" +
+        '<td class="num">' + kg(p.weight) + "</td>" +
+        "<td>" + handlingTag(p.handling) + "</td>" +
+        '<td class="num">' + when(firstAt(p)) + "</td>" +
+        "<td>" + chip(p.status) + "</td>" +
+      "</tr>";
+    }
+
+    return head("Stock on hand",
+        "The inventory record. Inbound writes it, outbound clears it, and duplicates are refused at the dock.") +
+      statusHtml() +
+      '<div class="figures">' +
+        figure("Parcels", num(stock.length)) +
+        figure("Pieces", num(pieces)) +
+        figure("Weight", kg(weight)) +
+        figure("Cold chain", num(cold)) +
+        figure("Fragile", num(fragile)) +
+      "</div>" +
+      '<div class="panel">' +
+        '<div class="panel__head">' +
+          '<h2 class="panel__title">Inventory record</h2>' +
+          '<span class="panel__note">Oldest first, as it stands on the racks</span>' +
+        "</div>" +
+        '<div class="panel__body" style="border-bottom:1px solid var(--rule)">' +
+          '<div class="field" style="max-width:340px">' +
+            '<label class="field__label" for="f-filter">Filter</label>' +
+            '<input class="field__input" id="f-filter" type="search" placeholder="Tracking ID, consignee, destination"' +
+            ' autocomplete="off" spellcheck="false">' +
+          "</div>" +
+        "</div>" +
+        (stock.length
+          ? '<div class="scroll"><table class="table table--wide" id="stock-table">' +
+              "<thead><tr><th>Tracking ID</th><th>Consignee</th><th>Destination</th><th>Pieces</th>" +
+              "<th>Weight</th><th>Handling</th><th>Received</th><th>Status</th></tr></thead>" +
+              '<tbody id="stock-rows">' + rows + "</tbody></table></div>"
+          : '<p class="empty">Nothing in stock. Register an inbound parcel and it lands here.</p>') +
+      "</div>";
+  }
+
+  /* ======================================================================
+     Administrator views
+     ====================================================================== */
+
+  function viewUsers() {
+    var rows = "";
+    for (var i = 0; i < state.users.length; i++) {
+      var u = state.users[i];
+      var options = "";
+      var roles = ["customer", "warehouse", "admin"];
+      for (var r = 0; r < roles.length; r++) {
+        options += '<option value="' + roles[r] + '"' +
+          (u.role === roles[r] ? " selected" : "") + ">" + ROLE_NAME[roles[r]] + "</option>";
+      }
+      rows += "<tr>" +
+        "<td>" + esc(u.name) + "</td>" +
+        '<td class="id">' + esc(u.email) + "</td>" +
+        '<td><label class="field__label" for="role-' + esc(u.id) + '" hidden>Role for ' +
+          esc(u.name) + "</label>" +
+          '<select id="role-' + esc(u.id) + '" data-role-for="' + esc(u.id) + '">' + options + "</select></td>" +
+        "<td>" + (u.active ? '<span class="chip chip--ok">Active</span>' : '<span class="chip chip--attn">Suspended</span>') + "</td>" +
+        '<td class="num">' + stamp(u.lastActive) + "</td>" +
+        '<td><div class="actions">' +
+          '<button class="btn btn--ghost btn--sm" type="button" data-toggle="' + esc(u.id) + '"' +
+            (u.email === session.email && u.active
+              ? ' disabled title="You cannot suspend the account you are signed in with."'
+              : "") + ">" +
+            (u.active ? "Suspend" : "Restore") + "</button>" +
+          '<button class="btn btn--ghost btn--sm" type="button" data-password="' + esc(u.id) + '">' +
+            (passwordFor === u.id ? "Cancel" : "Set password") + "</button>" +
+          '<button class="btn btn--ghost btn--sm" type="button" data-delete="' + esc(u.id) + '">' +
+            (pendingDelete === u.id ? "Confirm delete" : "Delete") + "</button>" +
+        "</div></td>" +
+      "</tr>";
+
+      if (passwordFor === u.id) {
+        rows += '<tr><td class="parcel-cell" colspan="6">' +
+          '<form class="form" id="password-form" novalidate>' +
+            '<div class="form__row">' +
+              '<div class="field">' +
+                '<label class="field__label" for="f-new-password">New password for ' + esc(u.email) + "</label>" +
+                '<input class="field__input" id="f-new-password" name="password" type="password"' +
+                ' autocomplete="new-password" minlength="8" placeholder="At least 8 characters">' +
+                '<p class="field__hint">Leave blank to issue a random one-time password instead.</p>' +
+                '<p class="field__error" id="err-new-password" role="alert"></p>' +
+              "</div>" +
+            "</div>" +
+            '<div class="actions">' +
+              '<button class="btn" type="submit">Set password</button>' +
+              '<button class="btn btn--ghost" type="button" data-password-cancel>Cancel</button>' +
+            "</div>" +
+          "</form></td></tr>";
+      }
+    }
+
+    return head("Users",
+        "Accounts on the system and the role each one holds. Sign-in is refused for a suspended " +
+        "account. Resetting a password signs that account out everywhere and shows the new one once; " +
+        "deleting an account keeps the parcels registered under its address.") +
+      statusHtml() +
+      '<div class="figures">' +
+        figure("Accounts", num(state.users.length)) +
+        figure("Active", num(state.users.filter(function (u) { return u.active; }).length)) +
+        figure("Warehouse staff", num(state.users.filter(function (u) { return u.role === "warehouse"; }).length)) +
+        figure("Administrators", num(state.users.filter(function (u) { return u.role === "admin"; }).length)) +
+      "</div>" +
+
+      '<div class="panel"><div class="panel__body">' +
+        '<form class="form" id="user-form" novalidate>' +
+          '<div class="form__row">' +
+            '<div class="field">' +
+              '<label class="field__label" for="f-name">Full name</label>' +
+              '<input class="field__input" id="f-name" name="name" type="text" placeholder="Name on the account"' +
+              ' autocomplete="off" aria-describedby="err-name">' +
+              '<p class="field__error" id="err-name" role="alert"></p>' +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-user-email">Email</label>' +
+              '<input class="field__input" id="f-user-email" name="email" type="email" inputmode="email"' +
+              ' placeholder="name@example.com" autocomplete="off" spellcheck="false" aria-describedby="err-user-email">' +
+              '<p class="field__error" id="err-user-email" role="alert"></p>' +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-user-role">Role</label>' +
+              '<select class="field__input" id="f-user-role" name="role">' +
+                '<option value="customer">Customer</option>' +
+                '<option value="warehouse">Warehouse operator</option>' +
+                '<option value="admin">Administrator</option>' +
+              "</select>" +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-user-password">Password</label>' +
+              '<input class="field__input" id="f-user-password" name="password" type="password"' +
+              ' autocomplete="new-password" minlength="8" placeholder="Leave blank to generate">' +
+              '<p class="field__hint">At least 8 characters. Blank issues a one-time password.</p>' +
+              '<p class="field__error" id="err-user-password" role="alert"></p>' +
+            "</div>" +
+          "</div>" +
+          '<div class="actions"><button class="btn" type="submit">Create account</button></div>' +
+        "</form>" +
+      "</div></div>" +
+
+      '<div class="panel">' +
+        '<div class="panel__head">' +
+          '<h2 class="panel__title">Accounts</h2>' +
+          '<span class="panel__note">Changing a role takes effect at that account\'s next sign-in</span>' +
+        "</div>" +
+        '<div class="scroll"><table class="table table--wide">' +
+          "<thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last active</th>" +
+          '<th>Action</th></tr></thead><tbody id="users-rows">' + rows + "</tbody></table></div>" +
+      "</div>";
+  }
+
+  function viewPermissions() {
+    var roles = ["warehouse", "customer", "admin"];
+    var head_row = "<tr><th>Module</th>";
+    for (var r = 0; r < roles.length; r++) head_row += "<th>" + ROLE_NAME[roles[r]] + "</th>";
+    head_row += "</tr>";
+
+    var body = "";
+    for (var m = 0; m < MODULES.length; m++) {
+      var mod = MODULES[m];
+      body += "<tr><td>" + esc(mod.name) + "</td>";
+      for (var r2 = 0; r2 < roles.length; r2++) {
+        var role = roles[r2];
+        var granted = state.permissions[mod.key][role];
+        body += '<td><input type="checkbox" data-perm="' + mod.key + '" data-role="' + role + '"' +
+          (granted ? " checked" : "") +
+          ' aria-label="' + esc(mod.name) + " for " + esc(ROLE_NAME[role]) + '"></td>';
+      }
+      body += "</tr>";
+    }
+
+    return head("Permissions",
+        "Role-based access control. Each role reaches only the modules granted here, which is why the rail changes shape when a different role signs in.") +
+      statusHtml() +
+      '<div class="panel">' +
+        '<div class="panel__head">' +
+          '<h2 class="panel__title">Module access</h2>' +
+          '<span class="panel__note">Changes are recorded in the audit log</span>' +
+        "</div>" +
+        '<div class="scroll"><table class="matrix"><thead>' + head_row +
+          "</thead><tbody>" + body + "</tbody></table></div>" +
+      "</div>" +
+      '<div class="panel"><div class="panel__body">' +
+        '<h2 class="panel__title">Security</h2>' +
+        '<p class="head__note" style="margin-top:6px">' +
+          "Passwords are held as one-way hashes and never in plain text. This demo has no server, " +
+          "so it stores no credentials at all. The accounts above are records for the permissions " +
+          "view, and the sign-in check is a local table." +
+        "</p>" +
+      "</div></div>";
+  }
+
+  /* ======================================================================
+     Administrator: parcels
+
+     The record itself, not the workflow. Warehouse moves a parcel along; this
+     corrects what the record says. Every action here has a server route that
+     re-validates and writes an audit line, so the screen is a view of those
+     rules rather than a second copy of them.
+     ====================================================================== */
+
+  var PARCEL_STATUSES = ["received", "stored", "loaded", "departed", "out", "delivered"];
+
+  function viewParcels() {
+    var rows = "";
+    for (var i = 0; i < state.packages.length; i++) {
+      var p = state.packages[i];
+      rows += "<tr>" +
+        '<td class="id">' + esc(p.id) + "</td>" +
+        "<td>" + esc(p.consignee) + "</td>" +
+        '<td class="id">' + esc(p.email) + "</td>" +
+        "<td>" + esc(p.destination) + "</td>" +
+        '<td class="num">' + p.pieces + "</td>" +
+        '<td class="num">' + kg(p.weight) + "</td>" +
+        "<td>" + handlingTag(p.handling) + "</td>" +
+        "<td>" + chip(p.status) + "</td>" +
+        '<td><div class="actions">' +
+          '<button class="btn btn--ghost btn--sm" type="button" data-edit="' + esc(p.id) + '">' +
+            (editingPackage === p.id ? "Close" : "Edit") + "</button>" +
+          '<button class="btn btn--ghost btn--sm" type="button" data-delete-parcel="' + esc(p.id) + '">' +
+            (pendingParcelDelete === p.id ? "Confirm delete" : "Delete") + "</button>" +
+        "</div></td>" +
+      "</tr>";
+
+      if (editingPackage === p.id) {
+        /* The cell carries the colspan only. Putting the grid class on the <td>
+           would take it out of table layout and collapse it to min-content. */
+        rows += '<tr><td class="parcel-cell" colspan="9">' + parcelEditor(p) + "</td></tr>";
+      }
+    }
+
+    return head("Parcels",
+        "Every parcel on the system. The dock registers and moves them; this screen corrects " +
+        "what the record says, re-keys a tracking ID, sets a status directly, and removes " +
+        "checkpoints that were entered in error.") +
+      statusHtml() +
+      '<div class="figures">' +
+        figure("Parcels", num(state.packages.length)) +
+        figure("In stock", num(state.packages.filter(function (p) { return IN_STOCK.indexOf(p.status) > -1; }).length)) +
+        figure("Customers", num(state.users.filter(function (u) { return u.role === "customer"; }).length)) +
+        figure("Checkpoints", num(state.packages.reduce(function (n, p) { return n + p.history.length; }, 0))) +
+      "</div>" +
+
+      '<div class="panel"><div class="panel__head">' +
+        '<h2 class="panel__title">Inventory</h2>' +
+        '<span class="panel__note">Editing is in place: no dialog, and Save adopts what the server returns</span>' +
+      "</div>" +
+      '<div class="panel__body">' +
+        (state.packages.length
+          ? '<div class="scroll"><table class="table table--wide parcel-table">' +
+              "<thead><tr><th>Tracking ID</th><th>Consignee</th><th>Customer</th><th>Destination</th>" +
+              "<th>Pieces</th><th>Weight</th><th>Handling</th><th>Status</th><th>Actions</th></tr></thead>" +
+              "<tbody>" + rows + "</tbody></table></div>"
+          : '<p class="empty">No parcels on the system. The dock registers them at inbound.</p>') +
+      "</div></div>";
+  }
+
+  /* The record stores one consignee string; the editor shows three fields.
+     These two helpers are the only places that convert between the shapes. */
+  function parseConsignee(name) {
+    var parts = String(name || "").trim().split(/\s+/).filter(function (part) { return part; });
+    if (parts.length === 0) return { given: "", middle: "", surname: "" };
+    if (parts.length === 1) return { given: parts[0], middle: "", surname: "" };
+    if (parts.length === 2) return { given: parts[0], middle: "", surname: parts[1] };
+    return {
+      given: parts[0],
+      middle: parts.slice(1, -1).join(" "),
+      surname: parts[parts.length - 1],
+    };
+  }
+
+  function joinConsignee(given, middle, surname) {
+    return [given, middle, surname]
+      .filter(function (part) { return part && part.trim(); })
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function formatDestination(parts) {
+    if (!parts.country) return "";
+    return parts.country +
+      (parts.region ? ", " + parts.region : "") +
+      (parts.city ? ", " + parts.city : "") +
+      (parts.street1 ? ", " + parts.street1 : "") +
+      (parts.street2 ? ", " + parts.street2 : "") +
+      (parts.zip ? " " + parts.zip : "");
+  }
+
+  /* One expanded row. The fields are the record's columns in the order the
+     server validates them, so the screen and the error messages agree. */
+  function parcelEditor(p) {
+    var statusOptions = "";
+    for (var i = 0; i < PARCEL_STATUSES.length; i++) {
+      statusOptions += '<option value="' + PARCEL_STATUSES[i] + '"' +
+        (p.status === PARCEL_STATUSES[i] ? " selected" : "") + ">" + PARCEL_STATUSES[i] + "</option>";
+    }
+
+    var steps = "";
+    for (var s = 0; s < p.history.length; s++) {
+      var step = p.history[s];
+      steps += "<li>" +
+        "<span>" + esc(step.label) + ' <span class="parcel-editor__note">' +
+          esc(step.place) + " · " + stamp(step.at) + "</span></span>" +
+        '<button class="btn btn--ghost btn--sm" type="button" data-remove-step="' + step.seq +
+          '" data-id="' + esc(p.id) + '">Remove</button>' +
+      "</li>";
+    }
+
+    var consigneeParts = parseConsignee(p.consignee);
+
+    return '<div class="parcel-editor">' +
+      '<form class="form" id="parcel-form" novalidate>' +
+        '<div class="form__row">' +
+          // Consignee: split into given/middle/surname, display as consolidated string
+          '<div class="field">' +
+            '<label class="field__label" for="f-consignee-given">Given</label>' +
+            '<input class="field__input" id="f-consignee-given" name="consigneeGiven" type="text"' +
+            ' value="' + esc(consigneeParts.given || "") + '" autocomplete="off" aria-describedby="err-consignee">' +
+            '<p class="field__hint">e.g. "John"</p>' +
+            '<p class="field__error" id="err-consignee" role="alert"></p>' +
+          "</div>" +
+          '<div class="field">' +
+            '<label class="field__label" for="f-consignee-middle">Middle</label>' +
+            '<input class="field__input" id="f-consignee-middle" name="consigneeMiddle" type="text"' +
+            ' value="' + esc(consigneeParts.middle || "") + '" autocomplete="off" aria-describedby="err-consignee">' +
+            '<p class="field__hint">e.g. "M."</p>' +
+          "</div>" +
+          '<div class="field">' +
+            '<label class="field__label" for="f-consignee-surname">Surname</label>' +
+            '<input class="field__input" id="f-consignee-surname" name="consigneeSurname" type="text"' +
+            ' value="' + esc(consigneeParts.surname || "") + '" autocomplete="off" aria-describedby="err-consignee">' +
+            '<p class="field__hint">e.g. "Doe"</p>' +
+          "</div>" +
+
+          '<div class="field">' +
+            '<label class="field__label" for="f-email">Customer email</label>' +
+            '<input class="field__input" id="f-email" name="email" type="email" inputmode="email"' +
+            ' placeholder="name@example.com" autocomplete="off" spellcheck="false"' +
+            ' value="' + esc(p.email || "") + '" aria-describedby="err-email">' +
+            '<p class="field__error" id="err-email" role="alert"></p>' +
+          "</div>" +
+        "</div>" +
+
+        '<p class="parcel-editor__note">Saved destination: ' + esc(p.destination || "(empty)") +
+          ". Fill in the parts below to replace it.</p>" +
+        '<div class="form__row">' +
+          '<div class="field">' +
+            '<label class="field__label" for="f-destinationCountry">Country</label>' +
+            '<input class="field__input" id="f-destinationCountry" name="destinationCountry" type="text"' +
+            ' placeholder="e.g. Hong Kong" autocomplete="off" aria-describedby="err-destination"' +
+            ' value="' + esc(p.destinationCountry || "") + '">' +
+            '<p class="field__hint">Required when the destination is split into parts</p>' +
+          "</div>" +
+          '<div class="field">' +
+            '<label class="field__label" for="f-destinationRegion">Region</label>' +
+            '<input class="field__input" id="f-destinationRegion" name="destinationRegion" type="text"' +
+            ' placeholder="e.g. Kowloon" autocomplete="off" aria-describedby="err-destination"' +
+            ' value="' + esc(p.destinationRegion || "") + '">' +
+          "</div>" +
+          '<div class="field">' +
+            '<label class="field__label" for="f-destinationCity">City</label>' +
+            '<input class="field__input" id="f-destinationCity" name="destinationCity" type="text"' +
+            ' placeholder="e.g. Kwai Chung" autocomplete="off" aria-describedby="err-destination"' +
+            ' value="' + esc(p.destinationCity || "") + '">' +
+          "</div>" +
+          '<div class="field">' +
+            '<label class="field__label" for="f-destinationStreet1">Street 1</label>' +
+            '<input class="field__input" id="f-destinationStreet1" name="destinationStreet1" type="text"' +
+            ' placeholder="e.g. 123 King\'s Road" autocomplete="off" aria-describedby="err-destination"' +
+            ' value="' + esc(p.destinationStreet1 || "") + '">' +
+          "</div>" +
+          '<div class="field">' +
+            '<label class="field__label" for="f-destinationStreet2">Street 2</label>' +
+            '<input class="field__input" id="f-destinationStreet2" name="destinationStreet2" type="text"' +
+            ' placeholder="e.g. Unit 4B" autocomplete="off" aria-describedby="err-destination"' +
+            ' value="' + esc(p.destinationStreet2 || "") + '">' +
+          "</div>" +
+          '<div class="field">' +
+            '<label class="field__label" for="f-destinationZip">ZIP code</label>' +
+            '<input class="field__input" id="f-destinationZip" name="destinationZip" type="text"' +
+            ' placeholder="e.g. 999077" autocomplete="off" aria-describedby="err-destination"' +
+            ' value="' + esc(p.destinationZip || "") + '">' +
+            '<p class="field__error" id="err-destination" role="alert"></p>' +
+          "</div>" +
+
+          '<div class="field">' +
+            '<label class="field__label" for="f-phone">Phone</label>' +
+            '<input class="field__input" id="f-phone" name="phone" type="tel"' +
+            ' placeholder="e.g. +852 1234 5678" autocomplete="off" aria-describedby="err-phone"' +
+            ' value="' + esc(p.phone || "") + '">' +
+            '<p class="field__hint">Digits and symbols only: + - ( )</p>' +
+            '<p class="field__error" id="err-phone" role="alert"></p>' +
+          "</div>" +
+        "</div>" +
+        '<div class="form__row">' +
+          editorField("pieces", "Pieces", p.pieces, "number", ' min="1" max="999" step="1"') +
+          editorField("weight", "Weight, kg", p.weight, "number", ' min="0.1" max="2000" step="0.1"') +
+          '<div class="field">' +
+            '<span class="field__label">Handling</span>' +
+            '<div class="checks">' + handlingChecks(p.handling) + "</div>" +
+          "</div>" +
+        "</div>" +
+        '<div class="form__row">' +
+          '<div class="field">' +
+            '<label class="field__label" for="f-parcel-status">Status</label>' +
+            '<select class="field__input" id="f-parcel-status" name="status">' + statusOptions + "</select>" +
+            '<p class="parcel-editor__note">Set directly, a correction is written into the history it disagrees with.</p>' +
+          "</div>" +
+          '<div class="field">' +
+            '<label class="field__label" for="f-parcel-tracking">Tracking ID</label>' +
+            '<input class="field__input" id="f-parcel-tracking" name="tracking" type="text"' +
+              ' value="' + esc(p.id) + '" spellcheck="false" autocomplete="off"' +
+              ' aria-describedby="err-parcel-tracking">' +
+            '<p class="field__error" id="err-parcel-tracking" role="alert"></p>' +
+            '<p class="parcel-editor__note">Changing this re-keys the parcel and keeps its checkpoints. ' +
+              "Any label already printed still shows the old code.</p>" +
+          "</div>" +
+        "</div>" +
+        '<div class="actions">' +
+          '<button class="btn" type="submit">Save changes</button>' +
+          '<button class="btn btn--ghost" type="button" data-edit="' + esc(p.id) + '">Cancel</button>' +
+        "</div>" +
+      "</form>" +
+
+      '<div class="parcel-editor__head">' +
+        '<div>' +
+          '<p class="frame__label">Label</p>' +
+          '<p class="parcel-editor__note">The code on the box. A re-keyed parcel keeps this only until the next print.</p>' +
+        "</div>" +
+        '<div class="parcel-editor__barcode">' +
+          (typeof barcodeLabel === "function" ? barcodeLabel(p.id) : "") +
+        "</div>" +
+      "</div>" +
+
+      '<div class="parcel-editor__history">' +
+        '<p class="frame__label">Checkpoints</p>' +
+        (p.history.length
+          ? '<ol class="parcel-editor__steps">' + steps + "</ol>"
+          : '<p class="empty">This parcel has no checkpoints.</p>') +
+        '<form class="form" id="checkpoint-form" novalidate>' +
+          '<div class="form__row">' +
+            '<div class="field">' +
+              '<label class="field__label" for="f-step-label">Add a checkpoint</label>' +
+              '<input class="field__input" id="f-step-label" name="label" type="text"' +
+                ' placeholder="What happened" autocomplete="off" aria-describedby="err-step-label">' +
+              '<p class="field__error" id="err-step-label" role="alert"></p>' +
+            "</div>" +
+            '<div class="field">' +
+              '<label class="field__label" for="f-step-place">Where</label>' +
+              '<input class="field__input" id="f-step-place" name="place" type="text"' +
+                ' placeholder="Manual entry" autocomplete="off">' +
+            "</div>" +
+          "</div>" +
+          '<div class="actions"><button class="btn btn--ghost btn--sm" type="submit">Add checkpoint</button></div>' +
+        "</form>" +
+      "</div>" +
+    "</div>";
+  }
+
+  function editorField(name, label, value, type, extra) {
+    return '<div class="field">' +
+      '<label class="field__label" for="f-parcel-' + name + '">' + label + "</label>" +
+      '<input class="field__input" id="f-parcel-' + name + '" name="' + name + '" type="' + type + '"' +
+        (extra || "") + ' value="' + esc(String(value)) + '" aria-describedby="err-parcel-' + name + '">' +
+      '<p class="field__error" id="err-parcel-' + name + '" role="alert"></p>' +
+    "</div>";
+  }
+
+  /* Saving is three writes at most, in the only order that works: the re-key
+     first, because the field edit and the status change address the ID it
+     produces. Each call adopts the state the server returns, so a failure part
+     way through still leaves the screen showing what actually happened. */
+  async function saveParcel(form) {
+    var id = editingPackage;
+    var p = id ? findPackage(id) : null;
+    if (!p) {
+      editingPackage = null;
+      setFlash("error", "That parcel is no longer in the list.");
+      render();
+      return;
+    }
+
+    // Read the three name fields and store the one consolidated string.
+    var consignee = joinConsignee(
+      formValue(form, "consigneeGiven") || "",
+      formValue(form, "consigneeMiddle") || "",
+      formValue(form, "consigneeSurname") || ""
+    );
+
+    // Read the structured destination and build the consolidated display string.
+    var destinationParts = {
+      country: formValue(form, "destinationCountry") || "",
+      region: formValue(form, "destinationRegion") || "",
+      city: formValue(form, "destinationCity") || "",
+      street1: formValue(form, "destinationStreet1") || "",
+      street2: formValue(form, "destinationStreet2") || "",
+      zip: formValue(form, "destinationZip") || "",
+    };
+    var hasStructured = ["region", "city", "street1", "street2", "zip"]
+      .some(function (key) { return destinationParts[key]; });
+    var destination = formatDestination(destinationParts);
+    /* Parcels registered before the split keep their one-string destination.
+       An administrator who leaves the new fields empty must not erase it. */
+    if (!destination) destination = String(p.destination || "").trim();
+
+    var email = String(formValue(form, "email") || "").trim().toLowerCase();
+    var phone = String(formValue(form, "phone") || "").trim();
+    var pieces = parseInt(formValue(form, "pieces"), 10);
+    var weight = parseFloat(formValue(form, "weight"));
+    var handling = checkedHandling(form);
+    var status = formValue(form, "status");
+    var nextId = formValue(form, "tracking").toUpperCase();
+
+    var ok = true;
+    if (!consignee) { fieldError("consignee", "Enter the name on the waybill."); ok = false; }
+    else if (/[0-9]/.test(consignee)) { fieldError("consignee", "A consignee name cannot contain digits."); ok = false; }
+    if (!email) { fieldError("email", "Enter the customer email."); ok = false; }
+    else if (!EMAIL.test(email)) { fieldError("email", "That does not look like an email address."); ok = false; }
+    if (!destination) { fieldError("destination", "Enter the destination country."); ok = false; }
+    else if (hasStructured && !destinationParts.country) {
+      fieldError("destination", "Enter the destination country before the other parts."); ok = false;
+    }
+    if (isNaN(pieces) || pieces < 1 || pieces > 999) {
+      fieldError("parcel-pieces", "Pieces must be a whole number from 1 to 999."); ok = false;
+    }
+    if (isNaN(weight) || weight <= 0 || weight > 2000) {
+      fieldError("parcel-weight", "Weight must be between 0.1 and 2000 kg."); ok = false;
+    }
+    if (!TRACKING_ID.test(nextId)) {
+      fieldError("parcel-tracking", "Tracking IDs are MF followed by 6 to 12 digits."); ok = false;
+    }
+    if (phone && !/^[\d\s()+\-]+$/.test(phone)) {
+      fieldError("phone", "Phone number must contain only digits and symbols + - ( )"); ok = false;
+    }
+    if (!ok) return;
+
+    var originalId = id;
+    if (nextId !== id) {
+      try {
+        await push("POST", "/packages/" + encodeURIComponent(id) + "/rekey", { id: nextId });
+      } catch (err) {
+        fieldError("parcel-tracking", err.message);
+        return;
+      }
+      editingPackage = nextId;
+      id = nextId;
+    }
+
+    /* A re-key is a change like any other, and the loudest one: a message that
+       said "no field changes" after moving a parcel to a new identity would be
+       actively misleading. */
+    var changed = id !== originalId ? ["tracking ID"] : [];
+    try {
+      var result = await push("PATCH", "/packages/" + encodeURIComponent(id), {
+        consignee: consignee,
+        email: email,
+        destination: destination,
+        destinationCountry: destinationParts.country,
+        destinationRegion: destinationParts.region,
+        destinationCity: destinationParts.city,
+        destinationStreet1: destinationParts.street1,
+        destinationStreet2: destinationParts.street2,
+        destinationZip: destinationParts.zip,
+        phone: phone,
+        pieces: pieces, weight: weight, handling: handling,
+      });
+      changed = changed.concat(result.changed || []);
+    } catch (err) {
+      showStatus("error", err.message);
+      render();
+      return;
+    }
+
+    var current = findPackage(id);
+    if (current && status && current.status !== status) {
+      try {
+        await push("POST", "/packages/" + encodeURIComponent(id) + "/status", { status: status });
+      } catch (err) {
+        showStatus("error", err.message);
+        render();
+        return;
+      }
+      changed = changed.concat(["status"]);
+    }
+
+    setFlash("ok", id + " saved" + (changed.length ? " (" + changed.join(", ") + ")" : " with no field changes") + ".");
+    render();
+  }
+
+  async function deleteParcel(id) {
+    pendingParcelDelete = null;
+    try {
+      await push("DELETE", "/packages/" + encodeURIComponent(id));
+    } catch (err) {
+      showStatus("error", err.message);
+      render();
+      return;
+    }
+    if (editingPackage === id) editingPackage = null;
+    setFlash("ok", id + " was deleted, with its checkpoints.");
+    render();
+  }
+
+  async function removeCheckpoint(id, seq) {
+    try {
+      await push("DELETE", "/packages/" + encodeURIComponent(id) + "/history/" + seq);
+    } catch (err) {
+      showStatus("error", err.message);
+      render();
+      return;
+    }
+    setFlash("info", "Checkpoint removed. The audit log keeps what it said.");
+    render();
+  }
+
+  async function addCheckpoint(form) {
+    var label = formValue(form, "label");
+    var place = formValue(form, "place");
+    if (!label) { fieldError("step-label", "Describe what happened."); return; }
+
+    try {
+      await push("POST", "/packages/" + encodeURIComponent(editingPackage) + "/history", {
+        label: label, place: place,
+      });
+    } catch (err) {
+      showStatus("error", err.message);
+      render();
+      return;
+    }
+    setFlash("ok", "Checkpoint added to " + editingPackage + ".");
+    render();
+  }
+
+  function viewAudit() {
+    var rows = "";
+    for (var i = 0; i < state.audit.length; i++) {
+      var a = state.audit[i];
+      rows += "<tr>" +
+        '<td class="id">CASE-' + String(a.id).padStart(6, "0") + "</td>" +
+        '<td class="num">' + stamp(a.at) + "</td>" +
+        "<td>" + esc(a.actor) + "</td>" +
+        "<td>" + esc(a.action) + "</td>" +
+        '<td class="id">' + esc(a.target) + "</td>" +
+      "</tr>";
+    }
+
+    return head("Audit log",
+        "Who changed what, newest first. Every entry carries a case reference for follow-up and reporting.") +
+      statusHtml() +
+      '<div class="panel">' +
+        '<div class="panel__head">' +
+          '<h2 class="panel__title">Activity</h2>' +
+          '<span class="panel__note">Last ' + state.audit.length + " entries</span>" +
+        "</div>" +
+        '<div class="scroll"><table class="table table--wide">' +
+          "<thead><tr><th>Case</th><th>Time</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead>" +
+          '<tbody id="audit-rows">' + rows + "</tbody></table></div>" +
+      "</div>";
+  }
+
+  function head(title, note) {
+    return '<div class="head"><h1 class="head__title">' + esc(title) + "</h1>" +
+      '<p class="head__note">' + esc(note) + "</p></div>";
+  }
+
+  function viewHtml(key) {
+    switch (key) {
+      case "track": return viewTrack();
+      case "notifications": return viewNotifications();
+      case "inbound": return viewInbound();
+      case "outbound": return viewOutbound();
+      case "stock": return viewStock();
+      case "users": return viewUsers();
+      case "packages": return viewParcels();
+      case "permissions": return viewPermissions();
+      case "audit": return viewAudit();
+      default: return head("Console", "No module selected.");
+    }
+  }
+
+  /* ======================================================================
+     Actions
+     ====================================================================== */
+
+  function fieldError(name, message) {
+    var error = $("err-" + name);
+    var input = $("f-" + name);
+    if (error) error.textContent = message;
+    if (input) input.setAttribute("aria-invalid", "true");
+  }
+
+  function clearFieldErrors() {
+    each(document.querySelectorAll("#work .field__error"), function (p) { p.textContent = ""; });
+    each(document.querySelectorAll("#work [aria-invalid]"), function (i) { i.removeAttribute("aria-invalid"); });
+  }
+
+  function formValue(form, name) {
+    var field = form.elements[name];
+    return field ? String(field.value).trim() : "";
+  }
+
+  async function registerInbound(form) {
+    var id = formValue(form, "id").toUpperCase();
+    var ok = true;
+
+    if (!id) { fieldError("id", "Enter the tracking ID issued at the dock."); ok = false; }
+    else if (!TRACKING_ID.test(id)) { fieldError("id", "Tracking IDs are MF followed by 6 to 12 digits."); ok = false; }
+    else if (findPackage(id)) {
+      fieldError("id", id + " is already registered. Inventory records must be unique.");
+      ok = false;
+    }
+
+    // Read the three name fields and store the one consolidated string.
+    var consignee = joinConsignee(
+      formValue(form, "consigneeGiven") || "",
+      formValue(form, "consigneeMiddle") || "",
+      formValue(form, "consigneeSurname") || ""
+    );
+
+    // Structured destination: new records must have a country, because the
+    // consolidated string is built from the parts from here on.
+    var destinationParts = {
+      country: formValue(form, "destinationCountry") || "",
+      region: formValue(form, "destinationRegion") || "",
+      city: formValue(form, "destinationCity") || "",
+      street1: formValue(form, "destinationStreet1") || "",
+      street2: formValue(form, "destinationStreet2") || "",
+      zip: formValue(form, "destinationZip") || "",
+    };
+    var destination = formatDestination(destinationParts);
+    var phone = String(formValue(form, "phone") || "").trim();
+
+    var email = String(formValue(form, "email") || "").trim().toLowerCase();
+    if (!email) { fieldError("email", "Enter the customer email on the account."); ok = false; }
+    else if (!EMAIL.test(email)) { fieldError("email", "That does not look like an email address."); ok = false; }
+
+    if (!consignee) { fieldError("consignee", "Enter the name on the waybill."); ok = false; }
+    else if (/[0-9]/.test(consignee)) { fieldError("consignee", "A consignee name cannot contain digits."); ok = false; }
+
+    if (!destination) { fieldError("destination", "Enter the destination country."); ok = false; }
+
+    var pieces = parseInt(formValue(form, "pieces"), 10);
+    if (isNaN(pieces) || pieces < 1 || pieces > 999) {
+      fieldError("pieces", "Pieces must be a whole number from 1 to 999.");
+      ok = false;
+    }
+
+    var weight = parseFloat(formValue(form, "weight"));
+    if (isNaN(weight) || weight <= 0 || weight > 2000) {
+      fieldError("weight", "Weight must be between 0.1 and 2000 kg.");
+      ok = false;
+    }
+
+    if (phone && !/^[\d\s()+\-]+$/.test(phone)) {
+      fieldError("phone", "Phone number must contain only digits and symbols + - ( )"); ok = false;
+    }
+    if (!ok) {
+      showStatus("error", "The record was refused. Fix the fields marked below and register again.");
+      return;
+    }
+
+    var now = new Date().toISOString();
+    var pkg = {
+      id: id,
+      consignee: consignee,
+      email: email,
+      destination: destination,
+      phone: phone,
+      pieces: pieces,
+      weight: Math.round(weight * 10) / 10,
+      handling: checkedHandling(form),
+      status: "received",
+      history: [{ at: now, label: "Received at Kwai Chung T4", place: "Kwai Chung T4" }]
+    };
+
+    try {
+      await push("POST", "/packages", {
+        id: id, consignee: consignee, email: email, destination: destination,
+        destinationCountry: destinationParts.country,
+        destinationRegion: destinationParts.region,
+        destinationCity: destinationParts.city,
+        destinationStreet1: destinationParts.street1,
+        destinationStreet2: destinationParts.street2,
+        destinationZip: destinationParts.zip,
+        phone: phone, pieces: pieces, weight: pkg.weight, handling: pkg.handling
+      });
+    } catch (err) {
+      showStatus("error", err.message);
+      return;
+    }
+
+    setFlash("ok", id + " registered. " + pieces + " piece" + (pieces === 1 ? "" : "s") +
+      ", " + kg(pkg.weight) + ", " + pkg.handling + ". Inventory updated, 1 record added.");
+    render();
+    var nextId = $("f-id");
+    if (nextId) { nextId.value = nextTrackingId(); nextId.focus(); nextId.select(); }
+  }
+
+  /* A barcode scanner is a keyboard: it types the tracking ID and usually sends
+     Enter, which submits this form. Keeping the field focused after a successful
+     read means the next parcel can be scanned without touching the mouse. */
+  function focusScan() {
+    var input = $("f-scan");
+    if (input) { input.focus({ preventScroll: true }); input.select(); }
+  }
+
+  var scanBusy = false;
+
+  async function receiveByScan(form) {
+    if (scanBusy) return;
+
+    var id = formValue(form, "tracking").toUpperCase();
+    if (!id) { fieldError("scan", "Scan or type a tracking ID."); return; }
+    if (!TRACKING_ID.test(id)) {
+      fieldError("scan", "Tracking IDs are MF followed by 6 to 12 digits.");
+      return;
+    }
+
+    var pkg = findPackage(id);
+    if (!pkg) {
+      fieldError("scan", "No parcel is registered under " + id + ".");
+      return;
+    }
+
+    scanBusy = true;
+    try {
+      var result = await push("POST", "/packages/" + encodeURIComponent(id) + "/receive");
+      if (result.already) {
+        setFlash("info", id + " was already received by scan. No duplicate notification was created.");
+      } else {
+        setFlash("ok", id + " received at the dock. The customer's notification has been created.");
+      }
+    } catch (err) {
+      showStatus("error", err.message);
+      return;
+    } finally {
+      scanBusy = false;
+    }
+
+    render();
+    focusScan();
+  }
+
+  /* --- camera scanning ---
+     getUserMedia needs a secure address: http://127.0.0.1 or HTTPS. A plain
+     http://192.168.x.x address will not even offer the button's camera, so the
+     message says so instead of leaving the dock staring at a black rectangle.
+     Manual entry remains available for a keyboard scanner or a typed ID. */
+  var cameraStream = null;
+  var cameraFrame = 0;
+  var cameraLast = 0;
+  var cameraBusy = false;
+  var cameraToken = 0;
+
+  function cameraOpen() {
+    var modal = $("camera-modal");
+    return !!modal && !modal.hidden;
+  }
+
+  function cameraMessage(text) {
+    var el = $("camera-status");
+    if (el) el.textContent = text;
+  }
+
+  function cameraKey(event) {
+    if (event.key === "Escape") { event.preventDefault(); stopCamera(); }
+  }
+
+  function stopCamera() {
+    cameraToken++;
+    if (cameraFrame) { cancelAnimationFrame(cameraFrame); cameraFrame = 0; }
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(function (track) { track.stop(); });
+      cameraStream = null;
+    }
+    var video = $("camera-video");
+    if (video) video.srcObject = null;
+    var modal = $("camera-modal");
+    if (modal) modal.hidden = true;
+    cameraBusy = false;
+    document.removeEventListener("keydown", cameraKey);
+    focusScan();
+  }
+
+  function cameraTick(now) {
+    if (!cameraOpen()) return;
+    cameraFrame = requestAnimationFrame(cameraTick);
+    if (cameraBusy || now - cameraLast < 120) return;
+
+    var video = $("camera-video");
+    if (!video || video.readyState < 2 || !video.videoWidth) return;
+    cameraLast = now;
+    cameraBusy = true;
+    try {
+      var canvas = $("camera-canvas");
+      var scale = Math.min(1, 640 / video.videoWidth);
+      canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+      var ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      var frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+      var id = null;
+      var bands = [[0, canvas.height], [Math.floor(canvas.height * 0.2), Math.ceil(canvas.height * 0.8)]];
+      for (var b = 0; b < bands.length && !id; b++) {
+        id = decodeRuns(columnRuns(frame, bands[b][0], bands[b][1]));
+      }
+
+      if (id && TRACKING_ID.test(id)) {
+        cameraBusy = false;
+        cameraMessage("Barcode read: " + id + ". Receiving parcel…");
+        stopCamera();
+        var form = $("scan-form");
+        var input = $("f-scan");
+        if (input) input.value = id;
+        if (form) receiveByScan(form);
+        return;
+      }
+      cameraMessage(id
+        ? "Read " + id + ", which is not a Meridian tracking ID. Keep the label in view."
+        : "Looking for a Code 128 label…");
+    } catch (err) {
+      cameraMessage("Could not read that frame: " + (err && err.message ? err.message : "unknown error"));
+    } finally {
+      cameraBusy = false;
+    }
+  }
+
+  async function startCamera() {
+    var modal = $("camera-modal");
+    if (!modal) return;
+    var token = ++cameraToken;
+    modal.hidden = false;
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      cameraMessage("Camera unavailable here. Open the app at http://127.0.0.1:3000 or over HTTPS, then allow camera access. You can still type the tracking ID below.");
+      return;
+    }
+
+    cameraMessage("Requesting camera access…");
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      });
+    } catch (err) {
+      if (token !== cameraToken) return;
+      cameraStream = null;
+      var name = err && err.name;
+      cameraMessage(name === "NotAllowedError" || name === "PermissionDeniedError"
+        ? "Camera permission was denied. Allow it in the browser, or type the tracking ID below."
+        : name === "NotFoundError" || name === "DevicesNotFoundError"
+          ? "No camera was found. Connect one, or type the tracking ID below."
+          : "Camera could not start: " + (err && err.message ? err.message : "unknown error") + ". You can still type the tracking ID below.");
+      return;
+    }
+
+    if (token !== cameraToken) {
+      cameraStream.getTracks().forEach(function (track) { track.stop(); });
+      cameraStream = null;
+      return;
+    }
+
+    var video = $("camera-video");
+    video.srcObject = cameraStream;
+    try { await video.play(); } catch (err) { /* muted video is allowed; a click may still be needed */ }
+    if (token !== cameraToken) return;
+    cameraMessage("Camera on. Hold the Code 128 label inside the frame.");
+    document.addEventListener("keydown", cameraKey);
+    cameraLast = 0;
+    cameraFrame = requestAnimationFrame(cameraTick);
+  }
+
+  async function loadToRun(id) {
+    var pkg = findPackage(id);
+    if (!pkg || IN_STOCK.indexOf(pkg.status) < 0) return;
+
+    var run;
+    try {
+      run = (await push("POST", "/packages/" + encodeURIComponent(id) + "/load")).run;
+    } catch (err) {
+      showStatus("error", err.message);
+      return;
+    }
+
+    setFlash("ok", pkg.id + " loaded onto run " + run + ". It stays in stock until the run departs.");
+    render();
+  }
+
+  /* The single and the bulk departure now share one server-side path, so a run
+     leaves the same trail either way: the terminal, then the hub it sorts at. */
+  async function depart(id) {
+    var pkg = findPackage(id);
+    if (!pkg || pkg.status !== "loaded") return;
+
+    var run;
+    try {
+      run = (await push("POST", "/packages/" + encodeURIComponent(id) + "/depart")).run;
+    } catch (err) {
+      showStatus("error", err.message);
+      return;
+    }
+
+    setFlash("ok", pkg.id + " has left on run " + run + ". Out of stock, and the customer can see it moving.");
+    render();
+  }
+
+  async function addUser(form) {
+    var name = formValue(form, "name");
+    var email = formValue(form, "email").toLowerCase();
+    var role = formValue(form, "role") || "customer";
+    var password = formValue(form, "password");
+    var ok = true;
+
+    if (!name) { fieldError("name", "Enter the name on the account."); ok = false; }
+    if (!email) { fieldError("user-email", "Enter an email address."); ok = false; }
+    else if (!EMAIL.test(email)) { fieldError("user-email", "That does not look like an email address."); ok = false; }
+    else if (state.users.some(function (u) { return u.email.toLowerCase() === email; })) {
+      fieldError("user-email", email + " already holds an account.");
+      ok = false;
+    }
+    if (password && password.length < 8) {
+      fieldError("user-password", "A password needs at least 8 characters.");
+      ok = false;
+    }
+
+    if (!ok) {
+      showStatus("error", "The account was not created. Fix the fields marked below.");
+      return;
+    }
+
+    var created;
+    try {
+      created = await push("POST", "/users", {
+        name: name, email: email, role: role, password: password || undefined,
+      });
+    } catch (err) {
+      showStatus("error", err.message);
+      return;
+    }
+
+    setFlash("ok", "Account created for " + email + " as " + ROLE_NAME[role] +
+      (created.temporaryPassword
+        ? ". First password: " + created.temporaryPassword + " — shown once, so pass it on now."
+        : " with the password you set."));
+    render();
+    var nameField = $("f-name");
+    if (nameField) nameField.focus();
+  }
+
+  async function toggleUser(id) {
+    var target = state.users.filter(function (u) { return u.id === id; })[0];
+    if (!target) return;
+
+    try {
+      await push("POST", "/users/" + encodeURIComponent(id) + "/toggle");
+    } catch (err) {
+      showStatus("error", err.message);
+      return;
+    }
+
+    var nowActive = state.users.filter(function (u) { return u.id === id; })[0].active;
+    setFlash(nowActive ? "ok" : "info",
+      target.email + (nowActive ? " is active again. Sign-in is allowed." : " is suspended. Sign-in is refused."));
+    render();
+  }
+
+  async function changeRole(id, role) {
+    var target = state.users.filter(function (u) { return u.id === id; })[0];
+    if (!target || target.role === role) return;
+    var from = ROLE_NAME[target.role];
+
+    try {
+      await push("POST", "/users/" + encodeURIComponent(id) + "/role", { role: role });
+    } catch (err) {
+      showStatus("error", err.message);
+      return;
+    }
+
+    setFlash("ok", target.email + " is now " + ROLE_NAME[role] + ", previously " + from + ".");
+    render();
+  }
+
+  /* A password can now be chosen instead of only generated. Left blank, the
+     server still issues a random one-time value: there is no mail delivery in
+     this project, so it is returned once and the administrator passes it on. */
+  async function setPassword(form) {
+    var password = formValue(form, "password");
+    if (password && password.length < 8) {
+      fieldError("new-password", "A password needs at least 8 characters.");
+      return;
+    }
+
+    var id = passwordFor;
+    var target = state.users.filter(function (u) { return u.id === id; })[0];
+    if (!target) { passwordFor = null; render(); return; }
+
+    var result;
+    try {
+      result = await push("POST", "/users/" + encodeURIComponent(id) + "/password", {
+        password: password || undefined,
+      });
+    } catch (err) {
+      showStatus("error", err.message);
+      return;
+    }
+
+    setFlash("ok", result.temporaryPassword
+      ? "New password for " + target.email + ": " + result.temporaryPassword +
+        " - shown once, so pass it on now. Other sessions for that account were signed out."
+      : "Password for " + target.email + " was set. Other sessions for that account were signed out.");
+    passwordFor = null;
+    render();
+  }
+
+  /* Two clicks, and the first one only arms the second. The parcels registered
+     under the address are not touched, which is what the flash says. */
+  async function removeUser(id) {
+    var target = state.users.filter(function (u) { return u.id === id; })[0];
+    pendingDelete = null;
+
+    var result;
+    try {
+      result = await push("DELETE", "/users/" + encodeURIComponent(id));
+    } catch (err) {
+      showStatus("error", err.message);
+      render();
+      return;
+    }
+
+    var kept = result.parcelsKept;
+    setFlash("info", (target ? target.email : "The account") + " was deleted." +
+      (kept ? " " + kept + " parcel" + (kept === 1 ? "" : "s") + " under that address " +
+        (kept === 1 ? "was" : "were") + " kept." : ""));
+    render();
+  }
+
+  async function setPermission(mod, role, granted) {
+    try {
+      await push("POST", "/permissions", { module: mod, role: role, granted: granted });
+    } catch (err) {
+      showStatus("error", err.message);
+      return;
+    }
+    render();
+  }
+
+  /* ======================================================================
+     Wiring
+     ====================================================================== */
+
+  /* The sign-in itself is recorded by the server at the moment the session is
+     created, so there is nothing to log here. */
+
+  /* --- theme, the same key the sign-in page writes --- */
+  var root = document.documentElement;
+  var forcedTheme = root.dataset.themeForced === "1";
+
+  function applyTheme(mode) {
+    root.setAttribute("data-theme", mode);
+    var isDark = mode === "dark";
+    $("theme-label").textContent = isDark ? "Light" : "Dark";
+    $("theme-toggle").setAttribute("aria-pressed", String(isDark));
+  }
+
+  applyTheme(root.getAttribute("data-theme") === "dark" ? "dark" : "light");
+
+  /* The modal sits outside #work, so it owns its own close handler. Escape is
+     added only while the camera is actually running. */
+  var cameraModal = $("camera-modal");
+  if (cameraModal) {
+    cameraModal.addEventListener("click", function (event) {
+      if (event.target.closest("[data-camera-close]")) stopCamera();
+    });
+  }
+
+  $("theme-toggle").addEventListener("click", function () {
+    var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(next);
+    if (forcedTheme) return;
+    try { window.localStorage.setItem("mf-theme", next); } catch (err) { /* private mode */ }
+  });
+
+  /* --- sign out --- */
+  $("sign-out").addEventListener("click", async function () {
+    await signOut();
+    window.__mfGo("signin");
+  });
+
+  /* --- module switching --- */
+  $("rail").addEventListener("click", function (event) {
+    var button = event.target.closest(".rail__item");
+    if (button) goTo(button.dataset.module);
+  });
+
+  /* --- one delegated handler per event on the work area --- */
+  $("work").addEventListener("click", async function (event) {
+    var el = event.target;
+
+    /* A confirmation that survived the next click would be a button that
+       removes an account nobody is thinking about any more, so anything other
+       than the second half of the same confirmation cancels it. */
+    var confirming = el.closest("[data-delete]");
+    if (!confirming || confirming.dataset.delete !== pendingDelete) pendingDelete = null;
+
+    var confirmingParcel = el.closest("[data-delete-parcel]");
+    if (!confirmingParcel || confirmingParcel.dataset.deleteParcel !== pendingParcelDelete) {
+      pendingParcelDelete = null;
+    }
+
+    if (el.closest("[data-camera-open]")) { startCamera(); return; }
+
+    if (el.closest("[data-action='read-all']")) {
+      var keys = unread().map(function (n) { return n.key; });
+      try {
+        await push("POST", "/reads", { keys: keys });
+      } catch (err) {
+        showStatus("error", err.message);
+        return;
+      }
+      setFlash("ok", "All notifications marked as read.");
+      render();
+      return;
+    }
+
+    if (el.closest("[data-action='load-all']")) {
+      var result;
+      try {
+        result = await push("POST", "/packages/load-all");
+      } catch (err) {
+        showStatus("error", err.message);
+        return;
+      }
+      setFlash("ok", result.count + " parcel" + (result.count === 1 ? "" : "s") +
+        " loaded onto run " + result.run + ".");
+      render();
+      return;
+    }
+
+    if (el.closest("[data-action='depart-all']")) {
+      var departed;
+      try {
+        departed = await push("POST", "/packages/depart-all");
+      } catch (err) {
+        showStatus("error", err.message);
+        return;
+      }
+      setFlash("ok", "Run " + departed.run + " departed with " + departed.count + " parcel" +
+        (departed.count === 1 ? "" : "s") + ". Stock updated.");
+      render();
+      return;
+    }
+
+    var load = el.closest("[data-load]");
+    if (load) { loadToRun(load.dataset.load); return; }
+
+    var departBtn = el.closest("[data-depart]");
+    if (departBtn) { depart(departBtn.dataset.depart); return; }
+
+    var toggle = el.closest("[data-toggle]");
+    if (toggle) { toggleUser(toggle.dataset.toggle); return; }
+
+    var password = el.closest("[data-password]");
+    if (password) {
+      passwordFor = passwordFor === password.dataset.password ? null : password.dataset.password;
+      render();
+      return;
+    }
+
+    if (el.closest("[data-password-cancel]")) {
+      passwordFor = null;
+      render();
+      return;
+    }
+
+    var remove = el.closest("[data-delete]");
+    if (remove) {
+      if (pendingDelete !== remove.dataset.delete) {
+        var doomed = state.users.filter(function (u) { return u.id === remove.dataset.delete; })[0];
+        pendingDelete = remove.dataset.delete;
+        setFlash("info", "Click Delete again to remove " + (doomed ? doomed.email : "that account") +
+          ", or do anything else to cancel. Nothing has been removed yet.");
+        render();
+        return;
+      }
+      removeUser(remove.dataset.delete);
+      return;
+    }
+
+    var editParcel = el.closest("[data-edit]");
+    if (editParcel) {
+      editingPackage = editingPackage === editParcel.dataset.edit ? null : editParcel.dataset.edit;
+      pendingParcelDelete = null;
+      render();
+      return;
+    }
+
+    var removeStep = el.closest("[data-remove-step]");
+    if (removeStep) { removeCheckpoint(removeStep.dataset.id, Number(removeStep.dataset.removeStep)); return; }
+
+    var removeParcel = el.closest("[data-delete-parcel]");
+    if (removeParcel) {
+      var parcelId = removeParcel.dataset.deleteParcel;
+      if (pendingParcelDelete !== parcelId) {
+        pendingParcelDelete = parcelId;
+        setFlash("info", "Click Delete again to remove " + parcelId + " and its checkpoints, " +
+          "or do anything else to cancel. Nothing has been removed yet.");
+        render();
+        return;
+      }
+      deleteParcel(parcelId);
+      return;
+    }
+
+    var track = el.closest("[data-track]");
+    if (track) {
+      trackResult = findPackage(track.dataset.track);
+      render();
+      return;
+    }
+  });
+
+  $("work").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var form = event.target;
+    if (!form.tagName || form.tagName !== "FORM") return;
+
+    // form.id cannot be trusted here. An HTMLFormElement resolves its named
+    // controls before its own built-in properties, so on a form that has a
+    // field called "id" (the inbound form does) form.id returns that input
+    // rather than the id attribute. That silently matched no branch at all and
+    // the registration did nothing. Read the attribute instead.
+    var which = form.getAttribute("id");
+    if (!which) return;
+    clearFieldErrors();
+
+    if (which === "scan-form") { receiveByScan(form); return; }
+    if (which === "inbound-form") { registerInbound(form); return; }
+    if (which === "user-form") { addUser(form); return; }
+    if (which === "password-form") { setPassword(form); return; }
+    if (which === "parcel-form") { saveParcel(form); return; }
+    if (which === "checkpoint-form") { addCheckpoint(form); return; }
+
+    if (which === "track-form") {
+      var id = formValue(form, "tracking").toUpperCase();
+      if (!id) { fieldError("tracking", "Enter a tracking ID."); return; }
+      if (!TRACKING_ID.test(id)) { fieldError("tracking", "Tracking IDs are MF followed by 6 to 12 digits."); return; }
+
+      var found = findPackage(id);
+      if (!found) {
+        fieldError("tracking", "No parcel is registered under " + id + ".");
+        trackResult = null;
+        var stale = document.querySelector("#work .frame");
+        if (stale) stale.remove(); // clear the last waybill without a re-render
+        showStatus("error", "Nothing found for " + id + ". Check the ID with the sender, or ask the dock for it.");
+        return;
+      }
+      trackResult = found;
+      flash = null;
+      render();
+    }
+  });
+
+  $("work").addEventListener("change", function (event) {
+    var el = event.target;
+
+    if (el.dataset && el.dataset.roleFor) {
+      changeRole(el.dataset.roleFor, el.value);
+      return;
+    }
+
+    if (el.dataset && el.dataset.perm) {
+      setPermission(el.dataset.perm, el.dataset.role, el.checked);
+      setFlash("info", "Permission saved: " + (el.checked ? "granted " : "revoked ") +
+        el.dataset.perm + " for " + ROLE_NAME[el.dataset.role] + ".");
+      render();
+    }
+  });
+
+  /* --- the stock filter, which only ever hides rows on screen --- */
+  $("work").addEventListener("input", function (event) {
+    var el = event.target;
+
+    /* A tracking ID is read off a printed label and typed by hand, so lower
+       case is the same ID. It is upper-cased as it is typed rather than
+       refused after the fact, which is what the reviewer asked for. */
+    if (el.id === "f-id" || el.id === "f-tracking" || el.id === "f-parcel-tracking") {
+      var caret = el.selectionStart;
+      el.value = el.value.toUpperCase();
+      try { el.setSelectionRange(caret, caret); } catch (err) { /* not a text input */ }
+      return;
+    }
+
+    if (el.id !== "f-filter") return;
+    var needle = el.value.trim().toLowerCase();
+    each(document.querySelectorAll("#stock-rows tr"), function (row) {
+      row.hidden = needle ? row.textContent.toLowerCase().indexOf(needle) < 0 : false;
+    });
+  });
+
+  /* --- go --- */
+  (function boot() {
+    var fromHash = window.location.hash.replace("#", "");
+    var fromQuery = null;
+    try { fromQuery = new URLSearchParams(window.__mfSearch).get("module"); } catch (err) { fromQuery = null; }
+    var wanted = fromQuery || fromHash;
+    var keys = VIEWS[session.role].map(function (v) { return v.key; });
+    module = keys.indexOf(wanted) > -1 ? wanted : keys[0];
+
+    // Name the role on the boot screen, then tell it the console has rendered.
+    // It decides when to leave: it will not go before its minimum show time,
+    // and it will not stay past its hard stop even if this never runs.
+    if (window.mfBoot) window.mfBoot.role(session.role);
+    render();
+    if (window.mfBoot) window.mfBoot.ready();
+  })();
+})();
+</script>
+</body>
+</html>

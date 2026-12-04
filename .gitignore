@@ -1,0 +1,19 @@
+# Local runtime state — recreated on first run, never part of the project
+/data/
+/logs/
+/runtime/
+/test-results/
+/playwright-report/
+/node_modules/
+
+# Freebuff Desktop workspace metadata
+/.freebuff/
+
+# Notes kept only on this machine (group chat, how-to-run note)
+/local-notes/
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

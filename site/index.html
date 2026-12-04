@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<script>
+/* Injected by build-single.mjs. Only the single-file build carries this; the three
+   pages under site/ are untouched and still run on their own. Inside the shell
+   there are no sibling .html files to load, so page-to-page travel is a message to
+   the shell, and the query string arrives from the shell instead of the URL. */
+(function () {
+  window.__mfSearch = "__MF_QUERY__";
+  window.__mfGo = function (page, query) {
+    try {
+      window.parent.postMessage({ __mf: "go", page: page, query: query || "" }, "*");
+    } catch (err) { /* no parent: a source page opened directly, do nothing */ }
+  };
+  var TARGETS = { index: "signin", console: "console", network: "network" };
+  document.addEventListener("click", function (event) {
+    var node = event.target;
+    var link = node && node.closest ? node.closest("a[href]") : null;
+    if (!link) return;
+    var href = link.getAttribute("href") || "";
+    var match = /\.html(?:[?#]|$)/.test(href);
+    if (!match) return;
+    event.preventDefault();
+    var page = href.replace(/\.html[\s\S]*$/, "");
+    window.__mfGo(TARGETS[page] || page, "");
+  }, true);
+})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign in | Meridian Freight Logistics</title>
+<meta name="description" content="Sign in to the Meridian Freight logistics system to track parcels or register inbound stock.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%230a0a0a'/%3E%3Ctext x='16' y='24' font-family='Arial Narrow,Arial,sans-serif' font-size='21' font-weight='700' fill='%23f2f2ef' text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E">
+<script>
+  /* Site decision: this page must always animate. Phones with "remove
+     animations" (or battery saver) report prefers-reduced-motion, which the
+     scripts and stylesheet used to obey. The owner wants motion regardless,
+     so every reduced-motion query is answered "no preference" and the CSS
+     reduce block is gone. One shim, one place, before any other script runs. */
+  (function () {
+    var orig = window.matchMedia;
+    window.matchMedia = function (query) {
+      var m = orig.call(window, query);
+      if (String(query).indexOf("prefers-reduced-motion") !== -1) {
+        return {
+          matches: false,
+          media: m.media,
+          onchange: null,
+          addEventListener: function () {},
+          removeEventListener: function () {},
+          addListener: function () {},
+          removeListener: function () {},
+          dispatchEvent: function () { return false; }
+        };
+      }
+      return m;
+    };
+  })();
+</script>
+<style>
+/* ==== styles.css ==== */
+/* ==========================================================================
+   Meridian Freight - sign in
+   Design language: shipping waybill / thermal label + control-tower scan.
+   Plain CSS, no dependencies, no build step.
+
+   Layers (fixed, documented scale):
+     grain 40  decorative overlay, never interactive
+     topbar 20
+     label 1   content
+
+   Shape rule: one radius scale for the whole page, 3px. Sharp by default,
+   because the subject is printed paper and stamped metal, not a SaaS card.
+   ========================================================================== */
+
+/* ---------- type ----------
+   Archivo Narrow is self-hosted, so the condensed display face is the same on
+   every machine. Before this the page fell back to whatever condensed face the
+   OS happened to have, which was Impact on Windows.
+   One file covers 600 and 700: the stylesheet asks for 600 on error text, and
+   mapping that range to the 700 face means no second download and no synthesised
+   weight. font-display: swap keeps text readable during the load. */
+@font-face {
+  font-family: "Archivo Narrow";
+  src: url(data:font/woff2;base64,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) format("woff2");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- tokens: light (default) ---------- */
+:root {
+  --paper:       #f2f2ef;
+  --surface:     #ffffff;
+  --rule:        #d5d5cf;
+  --rule-strong: #0a0a0a;
+  --ink:         #0a0a0a;
+  --ink-soft:    #3c3c38;
+  --muted:       #5f5f5a;
+  --signal:      #c42c17;
+  --signal-ink:  #ffffff;
+  --stamp:       #0f5b3c;
+  --focus:       #d8341f;
+
+  --radius: 3px;
+  --frame: 3px;
+
+  --font-display: "Archivo Narrow", "Arial Narrow", "Helvetica Neue Condensed",
+                  Arial, system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas,
+               "DejaVu Sans Mono", monospace;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --shell-max: 1180px;
+}
+
+/* ---------- tokens: dark ---------- */
+/* This page keeps the darker near-black theme on purpose. It is a page someone
+   passes through in seconds, so the glare that makes a long read hard does not
+   bite here, and the console's gray surface (console.html) would only soften
+   the waybill contrast the sign-in page relies on. Do not harmonise the two. */
+[data-theme="dark"] {
+  --paper:       #131312;
+  --surface:     #1c1c1a;
+  --rule:        #35352f;
+  --rule-strong: #e8e8e2;
+  --ink:         #f3f3ee;
+  --ink-soft:    #c9c9c1;
+  --muted:       #94948b;
+  --signal:      #ff562f;
+  --signal-ink:  #16130f;
+  --stamp:       #4ecf92;
+  --focus:       #ff562f;
+}
+
+/* ---------- reset ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  /* the off-screen skip link must not widen the scroll box */
+  overflow-x: clip;
+}
+
+h1, h2, p, ol, li { margin: 0; }
+ol { list-style: none; padding: 0; }
+button, input { font: inherit; color: inherit; }
+/* buttons and inputs do not inherit font-family from their parent, so name it */
+button { font-family: var(--font-display); }
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 60;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus { left: 8px; top: 8px; }
+
+/* ---------- freight constellation: fixed, non-interactive backdrop ---------- */
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  pointer-events: none;
+  /* soft edges so the chart fades out instead of stopping at the viewport rim */
+  -webkit-mask-image: radial-gradient(145% 125% at 50% 45%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(145% 125% at 50% 45%, #000 62%, transparent 100%);
+}
+
+/* ---------- grain overlay: fixed, non-interactive ---------- */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0.3;
+  mix-blend-mode: multiply;
+  background-image:
+    radial-gradient(currentColor 0.5px, transparent 0.5px),
+    radial-gradient(currentColor 0.5px, transparent 0.5px);
+  background-size: 4px 4px, 6px 6px;
+  background-position: 0 0, 2px 3px;
+  color: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+[data-theme="dark"] .grain { mix-blend-mode: screen; }
+
+/* ==========================================================================
+   Top bar
+   ========================================================================== */
+.topbar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px clamp(16px, 4vw, 40px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: inherit;
+  cursor: default;
+}
+
+.brand__mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius);
+  background: var(--rule-strong);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  padding-bottom: 2px;
+}
+[data-theme="dark"] .brand__mark {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.brand__name {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.topbar__side { display: flex; align-items: center; gap: 8px; }
+
+.tag {
+  display: none;
+  padding: 5px 9px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.18s var(--ease-out), color 0.18s var(--ease-out);
+}
+.theme-toggle:hover { background: var(--rule-strong); color: var(--paper); }
+.theme-toggle:active { transform: translateY(1px); }
+
+/* Narrow phones: the brand and the theme control share one line, so the wordmark
+   gives way to the mark alone and the padding tightens. */
+@media (max-width: 419px) {
+  .topbar { padding: 12px 14px; gap: 8px; }
+  .brand__name { display: none; }
+  .theme-toggle { padding: 10px 10px; gap: 6px; }
+}
+
+/* ==========================================================================
+   Shell: single column on phone, two columns from 900px
+   ========================================================================== */
+.shell {
+  flex: 1;
+  width: 100%;
+  max-width: var(--shell-max);
+  margin: 0 auto;
+  padding: 8px clamp(16px, 4vw, 40px) 32px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 30px;
+  align-content: start;
+}
+
+/* ==========================================================================
+   Label panel: the sign-in surface
+   ========================================================================== */
+.label {
+  position: relative;
+  grid-row: 1;
+  padding: 20px 18px 22px;
+  border: var(--frame) solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+/* perforation: the tear strip down the left edge of a waybill */
+.label__rule {
+  position: absolute;
+  left: 8px;
+  top: 14px;
+  bottom: 14px;
+  width: 0;
+  border-left: 1px dashed color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+.label__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.label__title {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.label__note {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+/* barcode: pure information texture for the label it sits on */
+.barcode {
+  flex: none;
+  width: 62px;
+  height: 30px;
+  background: repeating-linear-gradient(
+    to right,
+    var(--rule-strong) 0 2px,
+    transparent 2px 4px,
+    var(--rule-strong) 4px 5px,
+    transparent 5px 9px,
+    var(--rule-strong) 9px 12px,
+    transparent 12px 14px
+  );
+  opacity: 0.85;
+}
+
+/* ---------- role tabs ---------- */
+.roles {
+  display: grid;
+  /* minmax(0, 1fr), not 1fr: a 1fr track still refuses to go below the
+     min-content of its own label, so on a narrow phone the word Warehouse
+     floored its track and the other two shrank around it (87/96/69 at 320px).
+     A zero minimum makes the three shares genuinely equal at every width. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.role {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 10px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  cursor: pointer;
+  transition: background-color 0.18s var(--ease-out), color 0.18s var(--ease-out);
+}
+.role svg { flex: none; }
+.role:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.role[aria-selected="true"] {
+  background: var(--rule-strong);
+  color: var(--paper);
+}
+.role:active { transform: translateY(1px); }
+
+/* Three tabs at phone width. This block has to come after the .role rules
+   above: a media query carries no extra specificity, so a block placed before
+   them with equal specificity loses and the overrides silently do nothing. It
+   was placed before them once, which is why the three tabs measured uneven
+   (103/112/83) at 390px: each track was floored by the 15px min-content of its
+   own label. At 13.5px all three fit an equal share. */
+@media (max-width: 430px) {
+  .roles { gap: 6px; }
+  .role { padding: 10px 6px; font-size: 13.5px; gap: 6px; }
+  .role svg { width: 14px; height: 14px; }
+}
+
+/* Below 340px the equal share for three tabs is 78px and the word Warehouse
+   will not fit beside a 16px glyph. Reasoning: the labels are what identify the
+   three accounts, the icons are an affordance, so the icons give way. Measured
+   at 320, 360 and 390: equal tracks, one line, nothing clipped. */
+@media (max-width: 340px) {
+  .role { padding: 10px 4px; gap: 5px; font-size: 13px; }
+  .role svg { display: none; }
+}
+
+/* ---------- form ---------- */
+.form { margin-top: 18px; display: grid; gap: 14px; }
+
+.field { display: grid; gap: 6px; }
+
+.field__label {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+}
+
+.field__wrap { position: relative; display: block; }
+
+.field__input {
+  width: 100%;
+  padding: 12px 13px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 14.5px;
+  transition: border-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
+}
+.field__input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.field__input:hover { border-color: color-mix(in srgb, var(--ink) 35%, transparent); }
+.field__input:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 26%, transparent);
+}
+
+.field__wrap .field__input { padding-right: 62px; }
+
+.reveal {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  bottom: 3px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.reveal:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 9%, transparent); }
+
+.field__error {
+  min-height: 0;
+  color: var(--signal);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.field__error:empty { display: none; }
+
+/* ---------- submit ---------- */
+.submit {
+  position: relative;
+  overflow: hidden;
+  margin-top: 2px;
+  padding: 15px 18px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--rule-strong);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: opacity 0.18s var(--ease-out), transform 0.12s var(--ease-out);
+}
+.submit:hover { opacity: 0.88; }
+.submit:active { transform: scale(0.985); }
+.submit[disabled] { cursor: progress; opacity: 0.75; }
+
+/* the scan bar that wipes across the button while a credential is checked */
+.submit__scan {
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--signal) 85%, transparent) 45%,
+    var(--signal) 50%,
+    color-mix(in srgb, var(--signal) 85%, transparent) 55%,
+    transparent 100%
+  );
+  opacity: 0;
+}
+.submit.is-checking .submit__scan {
+  opacity: 0.95;
+  animation: scan-wipe 0.72s linear infinite;
+}
+@keyframes scan-wipe {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+
+/* ---------- status + demo note ---------- */
+.status {
+  min-height: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.status:empty { display: none; }
+.status[data-kind="info"]  { color: var(--muted); }
+.status[data-kind="ok"]    { color: var(--stamp); }
+.status[data-kind="error"] { color: var(--signal); }
+
+.demo {
+  padding-top: 13px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.demo code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
+.demo__link {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--signal);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+.demo__link:hover { text-decoration-thickness: 2px; }
+
+/* rejected credential: one shake, then still */
+.label.is-rejected { animation: reject 0.42s var(--ease-out); opacity: 1; }
+@keyframes reject {
+  0%, 100% { transform: translateX(0); }
+  22%      { transform: translateX(-5px); }
+  55%      { transform: translateX(4px); }
+  80%      { transform: translateX(-2px); }
+}
+
+/* ==========================================================================
+   Route panel: the scan display
+   ========================================================================== */
+.route {
+  grid-row: 2;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.route__title {
+  font-family: var(--font-display);
+  font-size: clamp(34px, 9vw, 52px);
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+
+/* the second half of the headline. As a block it takes its own line, which is
+   the two-line shape this page wants. It becomes inline on a phone, where the
+   line is long enough to wrap on its own. The space before it is real, so the
+   two halves can never run together. */
+.route__title .title__line { display: block; }
+
+.route__sub {
+  max-width: 44ch;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* ---------- scan panel ---------- */
+.scan {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.scan__head,
+.scan__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 13px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+}
+.scan__head {
+  border-bottom: 2px solid var(--signal);
+  color: var(--ink);
+  font-weight: 600;
+}
+.scan__foot {
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+.scan__id { letter-spacing: 0.06em; text-transform: uppercase; }
+.scan__clock { font-variant-numeric: tabular-nums; }
+
+/* the travelling read head */
+.scan__head, .scan__foot, .route-map, .scan__log { position: relative; z-index: 1; }
+.scan::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 13%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--signal) 11%, transparent),
+    transparent
+  );
+  pointer-events: none;
+  animation: scan-sweep 5.6s linear infinite;
+}
+@keyframes scan-sweep {
+  from { transform: translateX(-120%); }
+  to   { transform: translateX(870%); }
+}
+
+/* ---------- route map: one main run to your door, pickup points branching
+   off as options. The truck travels the main line only; spurs are dashed and
+   quieter, so they read as choices, never as stops the parcel must make. */
+.route-map {
+  position: relative;
+  padding: 4px 10px 0;
+}
+.route-map svg { display: block; width: 100%; height: auto; }
+
+.map-route { fill: none; stroke: var(--rule-strong); stroke-width: 2.5; }
+.map-spur {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+}
+.map-spur { animation: spur-drift 14s linear infinite; }
+@keyframes spur-drift {
+  to { stroke-dashoffset: -56; }
+}
+
+.map-junction { fill: var(--surface); stroke: var(--rule-strong); stroke-width: 1.5; }
+.map-pickup { fill: var(--stamp); }
+.map-warehouse { fill: var(--rule-strong); }
+.map-door-ring { fill: var(--surface); stroke: var(--rule-strong); stroke-width: 2.5; }
+.map-door-core { fill: var(--rule-strong); }
+
+.map-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  fill: var(--muted);
+}
+.map-truck { color: var(--signal); }
+
+/* the live figures strip under the map */
+.map-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  padding: 10px 13px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+.map-num {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.map-num.is-bump { animation: count-bump 0.4s var(--ease-out); }
+@keyframes count-bump {
+  from { opacity: 0.45; }
+  to   { opacity: 1; }
+}
+
+/* the console line feeding underneath the map */
+.scan__log {
+  margin: 0;
+  padding: 10px 13px 11px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+}
+.scan__log.is-swap { animation: log-in 0.5s var(--ease-out); }
+@keyframes log-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  justify-content: space-between;
+  padding: 16px clamp(16px, 4vw, 40px) 24px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+/* ==========================================================================
+   Phones: the form is the job, so it leads and the display follows.
+   ========================================================================== */
+@media (max-width: 899px) {
+  .shell { padding-top: 2px; gap: 26px; }
+  .label { box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 12%, transparent); }
+  .route__title { font-size: clamp(30px, 8.4vw, 40px); }
+  .route__title .title__line { display: inline; }
+
+  /* strict single column: no side-by-side anything under 900px */
+  .label, .route { grid-row: auto; }
+  .label { order: 1; }
+  .route { order: 2; }
+
+  .field__input { font-size: 16px; } /* keeps iOS from zooming on focus */
+  .scan::after { animation-duration: 4.4s; }
+}
+
+@media (min-width: 640px) {
+  .tag { display: inline-block; }
+}
+
+/* ==========================================================================
+   Two columns: the label on the right, the display on the left
+   ========================================================================== */
+@media (min-width: 900px) {
+  .shell {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(36px, 4vw, 64px);
+    /* center the composition as a block; the columns keep their own heights */
+    align-content: center;
+    padding-top: 12px;
+    padding-bottom: 48px;
+  }
+  .label { grid-row: 1; grid-column: 2; padding: 26px 26px 28px; }
+  .label__rule { left: 11px; }
+  .route { grid-row: 1; grid-column: 1; gap: 20px; }
+  .label__title { font-size: 34px; }
+  .barcode { width: 78px; height: 34px; }
+}
+
+@media (min-width: 1100px) {
+  .shell { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+  .label { padding: 30px 30px 32px; }
+  .route__title { font-size: 54px; }
+}
+
+/* ==========================================================================
+   Entrance: one orchestrated reveal on load, not scattered per-section fades.
+   Deliberately NOT wrapped in a prefers-reduced-motion gate: the site always
+   animates, see the matchMedia shim in the head.
+   ========================================================================== */
+.route__title,
+.route__sub,
+.scan,
+.label {
+  opacity: 0;
+}
+
+.route__title { animation: rise 0.6s var(--ease-out) 0.05s both; }
+.route__sub   { animation: rise 0.6s var(--ease-out) 0.14s both; }
+.scan         { animation: rise 0.7s var(--ease-out) 0.22s both; }
+.label        { animation: print 0.85s var(--ease-out) 0.3s both; }
+
+.label__head,
+.roles,
+.form {
+  opacity: 0;
+  animation: rise 0.55s var(--ease-out) both;
+}
+.label__head { animation-delay: 0.62s; }
+.roles       { animation-delay: 0.7s; }
+.form        { animation-delay: 0.78s; }
+
+/* the label feeds out of the printer.
+   The insets stay negative (or zero) at every stop so the 6px offset shadow is
+   never clipped once the animation settles. */
+@keyframes print {
+  from { clip-path: inset(0 -12px 100% -12px); opacity: 0; }
+  to   { clip-path: inset(0 -12px -12px -12px); opacity: 1; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- reduced motion ----------
+   Deliberately no reduce block: the site always animates, by owner decision.
+   See the matchMedia shim in the head. */
+
+@media (prefers-reduced-transparency: reduce) {
+  .grain { display: none; }
+}
+
+/* ---------- forced colors ---------- */
+@media (forced-colors: active) {
+  .grain { display: none; }
+  .label, .scan, .field__input, .submit, .role { border-color: CanvasText; }
+}
+</style>
+<script>
+  // Set the theme before first paint so a dark-preferring visitor never sees a
+  // light frame. app.js owns the toggle and keeps this in sync afterwards.
+  // ?dark=1 / ?light=1 force a theme, which the backdrop preview page uses.
+  (function () {
+    var forced = null;
+    try {
+      var query = new URLSearchParams(window.__mfSearch);
+      if (query.has("dark")) forced = "dark";
+      if (query.has("light")) forced = "light";
+    } catch (e) { /* no URLSearchParams: fall through to the stored value */ }
+
+    var stored = null;
+    try { stored = localStorage.getItem("mf-theme"); } catch (e) { /* private mode */ }
+
+    var picked = forced || (stored === "dark" || stored === "light" ? stored
+      : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    document.documentElement.setAttribute("data-theme", picked);
+    document.documentElement.dataset.themeForced = forced ? "1" : "0";
+  })();
+</script>
+</head>
+<body>
+
+<a class="skip-link" href="#credential-form">Skip to the sign-in form</a>
+
+<!-- page-wide backdrop: the shipping lanes drawn as a star chart -->
+<canvas class="sky" id="sky-chart" aria-hidden="true"></canvas>
+
+<div class="grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <span class="brand">
+    <span class="brand__mark" aria-hidden="true">M</span>
+    <span class="brand__name">Meridian Freight</span>
+  </span>
+
+  <div class="topbar__side">
+    <span class="tag">Local demo build</span>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">
+      <svg class="theme-toggle__icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M8 1.75a6.25 6.25 0 0 0 0 12.5z" fill="currentColor"/>
+      </svg>
+      <span id="theme-toggle-label">Dark</span>
+    </button>
+  </div>
+</header>
+
+<main class="shell">
+
+  <!-- ============ LEFT: live route scan ============ -->
+  <section class="route" aria-labelledby="route-heading">
+    <h1 class="route__title" id="route-heading">Every parcel, <span class="title__line">from dock to door</span></h1>
+    <p class="route__sub">
+      Sign in to track a shipment by its ID, or to register inbound goods at the warehouse dock.
+    </p>
+
+    <div class="scan">
+      <div class="scan__head">
+        <span class="scan__id">Kwai Chung T4 · Outbound</span>
+        <span class="scan__clock scan__state" id="scan-state">Live</span>
+      </div>
+
+      <!-- the terminal's own shuttle runs: facility telemetry, deliberately
+           anonymous. A sign-in page has no business showing anyone's shipment.
+           aria-live is left off: nothing here needs announcing. -->
+      <div class="route-map" id="dock-board">
+        <svg viewBox="0 0 520 190" role="img"
+             aria-label="Route map: the warehouse runs one main line to your door, with three optional pickup points branching off.">
+          <path class="map-spur" d="M 105 83 L 85 40"/>
+          <path class="map-spur" d="M 234 95 L 258 142"/>
+          <path class="map-spur" d="M 382 105 L 366 44"/>
+          <path id="map-route" class="map-route" d="M 28 95 C 150 55, 300 135, 492 92"/>
+          <rect class="map-warehouse" x="18" y="85" width="20" height="20"/>
+          <circle class="map-junction" cx="105" cy="83" r="3"/>
+          <circle class="map-junction" cx="234" cy="95" r="3"/>
+          <circle class="map-junction" cx="382" cy="105" r="3"/>
+          <circle class="map-pickup" cx="85" cy="38" r="5"/>
+          <circle class="map-pickup" cx="258" cy="144" r="5"/>
+          <circle class="map-pickup" cx="366" cy="42" r="5"/>
+          <circle class="map-door-ring" cx="492" cy="92" r="9"/>
+          <circle class="map-door-core" cx="492" cy="92" r="3.5"/>
+          <text class="map-label" x="20" y="128">WAREHOUSE</text>
+          <text class="map-label" x="85" y="26" text-anchor="middle">PICKUP</text>
+          <text class="map-label" x="258" y="164" text-anchor="middle">PICKUP</text>
+          <text class="map-label" x="366" y="30" text-anchor="middle">PICKUP</text>
+          <text class="map-label" x="500" y="124" text-anchor="end">YOUR DOOR</text>
+          <image id="map-truck" class="map-truck" x="-14" y="-11" width="28" height="28" href="data:image/png;base64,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"/>
+        </svg>
+      </div>
+
+      <div class="map-figures">
+        <span>Scanned today <span class="map-num" id="scan-count">8,412</span></span>
+        <span>Next departure <span class="map-num" id="next-run">--:--</span></span>
+      </div>
+
+      <p class="scan__log" id="scan-log">Lots of choice. Collect at any pickup point, or wait for the truck at your door.</p>
+
+      <div class="scan__foot">
+        <span>Kwai Chung T4, Hong Kong</span>
+        <span id="scan-clock">--:--:--</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RIGHT: the label you sign in on ============ -->
+  <section class="label" aria-labelledby="label-heading">
+    <div class="label__rule" aria-hidden="true"></div>
+
+    <header class="label__head">
+      <div>
+        <h2 class="label__title" id="label-heading">Sign in</h2>
+        <p class="label__note">Choose the account you hold.</p>
+      </div>
+      <div class="barcode" aria-hidden="true"></div>
+    </header>
+
+    <div class="roles" role="tablist" aria-label="Account type">
+      <button class="role" id="role-customer" role="tab" type="button" tabindex="0"
+              aria-selected="true" aria-controls="credential-form" data-role="customer">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path d="M2 5.5 8 2.5l6 3v5L8 13.5l-6-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M2 5.5 8 8.5l6-3M8 8.5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+        Customer
+      </button>
+      <button class="role" id="role-warehouse" role="tab" type="button" tabindex="-1"
+              aria-selected="false" aria-controls="credential-form" data-role="warehouse">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path d="M2 6.5 8 2l6 4.5V14H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M6 14v-4h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+        Warehouse
+      </button>
+      <button class="role" id="role-admin" role="tab" type="button" tabindex="-1"
+              aria-selected="false" aria-controls="credential-form" data-role="admin">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path d="M8 2 3 4.5v4c0 2.7 2 4.6 5 5.5 3-0.9 5-2.8 5-5.5v-4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M6 8.2 7.5 9.7 10.4 6.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Admin
+      </button>
+    </div>
+
+    <!-- Both tabs drive this one panel, so it takes the tabpanel role and is
+         named by whichever tab is selected. app.js keeps aria-labelledby in sync. -->
+    <form class="form" id="credential-form" role="tabpanel"
+          aria-labelledby="role-customer" novalidate>
+      <input type="hidden" name="role" id="role-field" value="customer">
+
+      <div class="field">
+        <label class="field__label" for="account-id">
+          <span id="id-label">Tracking email</span>
+        </label>
+        <input class="field__input" id="account-id" name="accountId" type="email"
+               autocomplete="username" inputmode="email" spellcheck="false"
+               placeholder="you@example.com" aria-describedby="id-error">
+        <p class="field__error" id="id-error" role="alert"></p>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="passphrase">Password</label>
+        <div class="field__wrap">
+          <input class="field__input" id="passphrase" name="passphrase" type="password"
+                 autocomplete="current-password" placeholder="Your password"
+                 aria-describedby="pass-error">
+          <button class="reveal" id="reveal" type="button" aria-pressed="false"
+                  aria-label="Show password">Show</button>
+        </div>
+        <p class="field__error" id="pass-error" role="alert"></p>
+      </div>
+
+      <button class="submit" id="submit" type="submit">
+        <span class="submit__label" id="submit-label">Sign in</span>
+        <span class="submit__scan" aria-hidden="true"></span>
+      </button>
+
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+
+      <p class="demo">
+        Demo accounts, one per role. Customer: <code>nadia@example.com</code>.
+        Warehouse: <code>ops.dock@meridian.example</code>.
+        Admin: <code>admin@meridian.example</code>.
+        The passwords are seeded in the database and listed in the project README.
+        <a class="demo__link" href="network.html">See the pickup network</a>
+      </p>
+    </form>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Meridian Freight Logistics System</span>
+  <span class="foot__meta">Warehouse, tracking and notification modules</span>
+</footer>
+
+<script>
+/* ==== constellation.js ==== */
+/* ==========================================================================
+   Freight constellation
+   A page-wide backdrop: shipping lanes drawn as a star chart. Hub cities are
+   the bright nodes, lanes connect them, and small packets crawl along the
+   lanes. Slow and low contrast on purpose, so it reads as atmosphere and never
+   competes with the sign-in form.
+
+   Plain canvas 2D, no dependencies, no build step. Colors are read from the
+   CSS custom properties so the display follows the theme.
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("sky-chart");
+  if (!canvas) return;
+
+  /* ?bg=none leaves the page with a plain background, which the preview page
+     uses for a side-by-side comparison. */
+  var suppressed = false;
+  try {
+    suppressed = new URLSearchParams(window.__mfSearch).get("bg") === "none";
+  } catch (err) {
+    suppressed = false;
+  }
+
+  var context;
+  try {
+    context = canvas.getContext("2d");
+  } catch (err) {
+    return; // no canvas, forget it. The page is unchanged.
+  }
+  if (!context) return;
+
+  var root = document.documentElement;
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  /* Hub cities from the tracking module. nx/ny is the preferred position as a
+     fraction of the viewport, hand-placed so the composition is stable rather
+     than random. `alt` holds fallback positions tried in order when the
+     preferred one would land on text: on a phone the form and the display fill
+     most of the screen, so nodes step out to the edges instead of disappearing.
+     A hub is only dropped if every candidate is blocked. */
+  var HUBS = [
+    { name: "Los Angeles", nx: 0.075, ny: 0.84, r: 2.5,
+      alt: [[0.05, 0.6], [0.04, 0.4]] },
+    { name: "Chicago", nx: 0.205, ny: 0.13, r: 2.0,
+      alt: [[0.5, 0.05], [0.5, 0.96], [0.95, 0.5]] },
+    { name: "New York", nx: 0.945, ny: 0.31, r: 2.2,
+      alt: [[0.965, 0.5]] },
+    { name: "Toronto", nx: 0.86, ny: 0.92, r: 1.9,
+      alt: [[0.5, 0.97], [0.94, 0.5], [0.06, 0.5]] },
+    { name: "Vancouver", nx: 0.045, ny: 0.44, r: 1.9,
+      alt: [[0.04, 0.3], [0.5, 0.03]] },
+    { name: "Rotterdam", nx: 0.395, ny: 0.965, r: 1.8,
+      alt: [[0.96, 0.4], [0.05, 0.55]] },
+    { name: "Singapore", nx: 0.975, ny: 0.72, r: 1.8,
+      alt: [[0.96, 0.6], [0.5, 0.97]] },
+    { name: "Shanghai", nx: 0.055, ny: 0.22, r: 1.8,
+      alt: [[0.04, 0.35], [0.5, 0.04]] }
+  ];
+
+  /* Lanes between hubs. Each is drawn as a slightly bowed curve so the chart
+     looks plotted rather than wired. */
+  var LANES = [
+    [0, 1], [1, 2], [2, 3], [0, 4],
+    [1, 5], [4, 0], [2, 6], [7, 1],
+    [3, 6], [0, 7]
+  ];
+
+  var palette = {
+    node: [110, 110, 104],
+    lane: [110, 110, 104],
+    star: [110, 110, 104],
+    nodeAlpha: 0.55,
+    laneAlpha: 0.24,
+    starAlpha: 0.30,
+    packetAlpha: 0.8
+  };
+
+  var stars = [];
+  var packets = [];
+  var width = 0;
+  var height = 0;
+  var dpr = 1;
+  var running = false;
+  var frame = 0;
+
+  /* Deterministic pseudo-random, so the same chart returns on every load
+     instead of reshuffling. mulberry32. */
+  function seeded(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function parseColor(value) {
+    var text = String(value).trim();
+    var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text);
+    if (m) {
+      var hex = m[1];
+      if (hex.length === 3) {
+        hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+      }
+      return [
+        parseInt(hex.slice(0, 2), 16),
+        parseInt(hex.slice(2, 4), 16),
+        parseInt(hex.slice(4, 6), 16)
+      ];
+    }
+    m = /rgba?\(([^)]+)\)/.exec(text);
+    if (!m) return null;
+    var parts = m[1].split(",");
+    return [Number(parts[0]), Number(parts[1]), Number(parts[2])];
+  }
+
+  function mix(a, b, t) {
+    return [
+      Math.round(a[0] + (b[0] - a[0]) * t),
+      Math.round(a[1] + (b[1] - a[1]) * t),
+      Math.round(a[2] + (b[2] - a[2]) * t)
+    ];
+  }
+
+  function rgba(c, alpha) {
+    return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + alpha + ")";
+  }
+
+  /* Read the theme off the live custom properties, so light and dark both work
+     and the display updates the moment the theme toggle is used. */
+  function readPalette() {
+    var cs = getComputedStyle(root);
+    var ink = parseColor(cs.getPropertyValue("--ink").trim());
+    var paper = parseColor(cs.getPropertyValue("--paper").trim());
+    var signal = parseColor(cs.getPropertyValue("--signal").trim());
+    if (!ink || !paper || !signal) return;
+
+    var dark = root.getAttribute("data-theme") === "dark";
+    // push the ink toward the paper so the chart sits behind the page, but keep
+    // the lanes and nodes well clear of the star field: the network is the
+    // subject, the stars are only texture.
+    var faint = mix(ink, paper, dark ? 0.4 : 0.45);
+
+    palette.star = mix(ink, paper, dark ? 0.62 : 0.66);
+    palette.node = mix(faint, signal, dark ? 0.24 : 0.18);
+    palette.lane = faint;
+    palette.starAlpha = dark ? 0.3 : 0.26;
+    palette.nodeAlpha = dark ? 0.6 : 0.52;
+    palette.laneAlpha = dark ? 0.34 : 0.26;
+    palette.glowAlpha = dark ? 0.14 : 0.11;
+    palette.packetAlpha = dark ? 0.85 : 0.8;
+  }
+
+  /* Areas the chart must not put a hub into. A node is a solid dot with a halo,
+     so landing one on a heading or a paragraph reads as a stain rather than as
+     atmosphere. Measured from the live page, since the form leads on a phone and
+     the columns swap on desktop. Static text cannot accidentally match. */
+  var KEEP_CLEAR = [
+    "header.topbar",
+    ".route__title",
+    ".route__sub",
+    ".scan",
+    ".label"
+  ];
+
+  function exclusionRects() {
+    var rects = [];
+    var i, node, box;
+    for (i = 0; i < KEEP_CLEAR.length; i++) {
+      node = document.querySelector(KEEP_CLEAR[i]);
+      if (!node) continue;
+      box = node.getBoundingClientRect();
+      if (box.width < 1 || box.height < 1) continue;
+      rects.push({
+        left: box.left - 6,
+        top: box.top - 6,
+        right: box.right + 6,
+        bottom: box.bottom + 6
+      });
+    }
+    return rects;
+  }
+
+  function overlaps(x, y, rects) {
+    for (var j = 0; j < rects.length; j++) {
+      if (x > rects[j].left && x < rects[j].right &&
+          y > rects[j].top && y < rects[j].bottom) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /* Below this width the page is a single column: the form panel and the
+     tracking display fill the viewport edge to edge with only a 16px gutter,
+     so measured free space is zero. Filled hub nodes and lane curves would sit
+     directly on top of body text. On a phone the chart therefore keeps its star
+     field and its drifting packets, and leaves out the nodes and lanes. */
+  var NODE_MIN_WIDTH = 760;
+
+  function lanesEnabled() {
+    return width >= NODE_MIN_WIDTH;
+  }
+
+  function placeHubs(rects) {
+    var placed = [];
+    var candidates = [];   // the taken positions, so nodes do not overlap
+    var i, k, spot, x, y, taken;
+
+    for (i = 0; i < HUBS.length; i++) {
+      spot = [[HUBS[i].nx, HUBS[i].ny]].concat(HUBS[i].alt || []);
+      var chosen = null;
+
+      for (k = 0; k < spot.length; k++) {
+        x = spot[k][0] * width;
+        y = spot[k][1] * height;
+        if (overlaps(x, y, rects)) continue;
+
+        // keep nodes from stacking on each other either
+        taken = false;
+        for (var c = 0; c < candidates.length; c++) {
+          if (Math.abs(candidates[c].x - x) < 46 && Math.abs(candidates[c].y - y) < 46) {
+            taken = true;
+            break;
+          }
+        }
+        if (taken) continue;
+
+        chosen = { x: x, y: y, r: HUBS[i].r };
+        break;
+      }
+
+      if (chosen) candidates.push(chosen);
+      // a dropped hub keeps its slot so LANES stay valid; it and its lanes
+      // are simply not drawn
+      placed.push(chosen);
+    }
+    return placed;
+  }
+
+  var hubs = [];
+
+  function build() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // star count follows the viewport area, so a phone gets a lighter field
+    var count = Math.round(Math.min(300, Math.max(90, (width * height) / 5200)));
+    var rand = seeded(0x4d464431);
+    stars = [];
+    for (var i = 0; i < count; i++) {
+      var depth = rand(); // 0 far, 1 near
+      stars.push({
+        x: rand() * width,
+        y: rand() * height,
+        r: 0.4 + depth * 1.15,
+        depth: depth,
+        phase: rand() * Math.PI * 2,
+        speed: 0.5 + rand() * 0.9
+      });
+    }
+
+    if (lanesEnabled()) {
+      packets = LANES.map(function (lane, index) {
+        return { lane: lane, t: (index * 0.37) % 1, speed: 0.035 + (index % 3) * 0.012 };
+      });
+    } else {
+      // Phones: below 760px the hub nodes and lanes stay off (no free space;
+      // measured, see NODE_MIN_WIDTH). But the chart must still READ as a
+      // constellation, so the phone gets a bigger, brighter packet field:
+      // more packets, larger, and a few brighter "lead" packets so the eye
+      // catches movement immediately.
+      var phoneCount = Math.max(14, Math.round((width * height) / 12000));
+      packets = [];
+      for (var pi = 0; pi < phoneCount; pi++) {
+        var lead = pi % 4 === 0; // every 4th packet is a brighter, larger one
+        packets.push({
+          x: rand() * width,
+          y: rand() * height,
+          vx: (rand() * 2 - 1) * 0.06,
+          vy: -0.04 - rand() * 0.07,
+          depth: lead ? 1.25 : 0.6 + rand() * 0.4,
+          size: lead ? 2.4 : 1.9,
+          phase: rand() * Math.PI * 2
+        });
+      }
+    }
+
+    // Hubs are placed against the measured layout, so the columns swap correctly
+    // between phone and desktop. On a phone there is no free space at all, so
+    // none are placed and the chart is the star field and packets alone.
+    hubs = lanesEnabled() ? placeHubs(exclusionRects()) : HUBS.map(function () { return null; });
+    canvas.dataset.hubs = String(hubs.filter(Boolean).length);
+  }
+
+  // quadratic curve control point, bowed perpendicular to the lane
+  function bow(a, b) {
+    var mx = (a.x + b.x) / 2;
+    var my = (a.y + b.y) / 2;
+    var dx = b.x - a.x;
+    var dy = b.y - a.y;
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var k = 0.13;
+    return { x: mx - (dy / len) * len * k, y: my + (dx / len) * len * k };
+  }
+
+  function lanePoints(lane) {
+    var a = hubs[lane[0]];
+    var b = hubs[lane[1]];
+    if (!a || !b) return null;
+    return { a: a, b: b, c: bow(a, b) };
+  }
+
+  function pointOn(p, t) {
+    var u = 1 - t;
+    return {
+      x: u * u * p.a.x + 2 * u * t * p.c.x + t * t * p.b.x,
+      y: u * u * p.a.y + 2 * u * t * p.c.y + t * t * p.b.y
+    };
+  }
+
+  function draw(time) {
+    context.clearRect(0, 0, width, height);
+
+    // stars, with a slow twinkle and a faint drift on the near layer
+    var i, s, drift, path, p, hub;
+    for (i = 0; i < stars.length; i++) {      s = stars[i];
+      drift = running ? Math.sin(time * 0.00004 + s.phase) * 6 * s.depth : 0;
+      var twinkle = running
+        ? 0.72 + 0.28 * Math.sin(time * 0.0007 * s.speed + s.phase)
+        : 0.86;
+      context.fillStyle = rgba(palette.star, palette.starAlpha * twinkle);
+      context.beginPath();
+      context.arc(s.x + drift, s.y, s.r, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    // lanes only where there is room for them; see NODE_MIN_WIDTH
+    if (lanesEnabled()) {
+      for (i = 0; i < LANES.length; i++) {
+        path = lanePoints(LANES[i]);
+        if (!path) continue;
+        context.strokeStyle = rgba(palette.lane, palette.laneAlpha);
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(path.a.x, path.a.y);
+        context.quadraticCurveTo(path.c.x, path.c.y, path.b.x, path.b.y);
+        context.stroke();
+      }
+    }
+
+    // packets: on the lanes where there is room for them, free-drifting where
+    // there is not (a phone). Same read either way: freight in motion.
+    if (running) {
+      for (i = 0; i < packets.length; i++) {
+        var pk = packets[i];
+        if (pk.lane) {
+          path = lanePoints(pk.lane);
+          if (!path) continue;
+          p = pointOn(path, pk.t);
+        } else {
+          p = pk;
+        }
+        context.fillStyle = rgba(palette.node, Math.min(1, palette.packetAlpha));
+        context.beginPath();
+        context.arc(p.x, p.y, pk.lane ? 1.7 : (pk.size || 1.7) * (pk.depth || 1), 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+
+    // hub nodes last, so they sit above their lanes
+    for (i = 0; i < hubs.length; i++) {
+      hub = hubs[i];
+      if (!hub) continue;
+      context.fillStyle = rgba(palette.node, palette.glowAlpha);
+      context.beginPath();
+      context.arc(hub.x, hub.y, hub.r * 3.1, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = rgba(palette.node, palette.nodeAlpha);
+      context.beginPath();
+      context.arc(hub.x, hub.y, hub.r, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
+  function step(time) {
+    if (!running) return;
+    var i, pk;
+    for (i = 0; i < packets.length; i++) {
+      pk = packets[i];
+      if (pk.lane) {
+        pk.t += pk.speed * 0.0035;
+        if (pk.t > 1) pk.t -= 1;
+      } else {
+        pk.x += pk.vx + Math.sin(time * 0.0005 + pk.phase) * 0.05;
+        pk.y += pk.vy;
+        // wrap: leave one edge, return on the other, so the field never thins
+        if (pk.y < -8) { pk.y = height + 8; pk.x = Math.random() * width; }
+        if (pk.x < -8) pk.x = width + 8;
+        if (pk.x > width + 8) pk.x = -8;
+      }
+    }
+    draw(time);
+    frame = window.requestAnimationFrame(step);
+  }
+
+  function start() {
+    if (suppressed) return;
+    stop();
+    readPalette();
+    build();
+    if (reducedMotion.matches) {
+      // one static chart, no loop at all
+      draw(0);
+      return;
+    }
+    running = true;
+    frame = window.requestAnimationFrame(step);
+  }
+
+  function stop() {
+    running = false;
+    if (frame) {
+      window.cancelAnimationFrame(frame);
+      frame = 0;
+    }
+  }
+
+  start();
+
+  // rebuild on resize, debounced: the chart is laid out in viewport fractions
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    if (resizeTimer) window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(start, 180);
+  });
+
+  reducedMotion.addEventListener("change", start);
+
+  // follow the theme toggle: start() re-reads the palette, so the chart recolours
+  new MutationObserver(function () {
+    if (running) {
+      readPalette();
+    } else {
+      start();
+    }
+  }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+</script>
+<script>
+/* ==== app.js ==== */
+/* ==========================================================================
+   Meridian Freight - sign in
+   Interaction: role switch, credential check, and the scan choreography.
+
+   This is a front-end demonstration. There is no server, so nothing here is
+   authentication. A real build must verify credentials on the server and
+   compare hashed passwords, as the system requirements specify.
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  /* ---------- the two accounts this demo accepts ---------- */
+  /* Three roles now, because each one leads to its own console after sign-in.
+     The admin tab was left off this form once, on the reasoning that a public
+     sign-in form should not advertise an administrator account. The owner asked
+     for it back, so it is here, and the console it opens is the reason. */
+  /* Only what the form itself needs: which account the tab is named after and
+     how to label its fields. The passwords are gone from the client entirely -
+     they exist as scrypt hashes in the database, and the browser never holds
+     one except while it is being typed. Nothing is prefilled: an empty email
+     field is the one thing that makes a shared phone or laptop safe to sign in
+     from, because the last person's address is not left on screen. */
+  var ACCOUNTS = {
+    customer: {
+      idLabel: "Tracking email",
+      placeholder: "you@example.com"
+    },
+    warehouse: {
+      idLabel: "Work email",
+      placeholder: "name@meridian.example"
+    },
+    admin: {
+      idLabel: "Administrator email",
+      placeholder: "name@meridian.example"
+    }
+  };
+
+  /* ---------- the dock board and the console line ----------
+     Facility telemetry only. A sign-in page must not show a shipment that
+     looks like it belongs to a customer, demo or not. */
+  /* ---------- the route map: one main run, three optional pickups ----------
+     The truck travels the main line only. The caption says the rest: lots of
+     choice, and the door delivery never depends on the pickup points. */
+  var RUN_LINES = [
+    "Lots of choice. Collect at any pickup point, or wait at your door.",
+    "The main run never detours. Pickup points are optional, not stops.",
+    "Three pickup points on the way, one door at the end.",
+    "Any pickup point holds your parcel until you arrive."
+  ];
+
+  var SHIFTS = [
+    "First shift on the floor. Sorting starts at 08:00.",
+    "Evening shift. Trucks leave on the half hour.",
+    "Night shift. The sort loop runs reduced through the dark hours."
+  ];
+
+  var PASS_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  var root = document.documentElement;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var els = {
+    themeToggle: $("theme-toggle"),
+    themeLabel: $("theme-toggle-label"),
+    label: document.querySelector(".label"),
+    roles: Array.prototype.slice.call(document.querySelectorAll(".role")),
+    roleField: $("role-field"),
+    idLabel: $("id-label"),
+    accountId: $("account-id"),
+    idError: $("id-error"),
+    passphrase: $("passphrase"),
+    passError: $("pass-error"),
+    reveal: $("reveal"),
+    form: $("credential-form"),
+    submit: $("submit"),
+    submitLabel: $("submit-label"),
+    status: $("status"),
+    board: $("dock-board"),
+    scanState: $("scan-state"),
+    scanCount: $("scan-count"),
+    nextRun: $("next-run"),
+    scanLog: $("scan-log"),
+    clock: $("scan-clock")
+  };
+
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var activeRole = "customer";
+  var checking = false;
+  var clockTimer = null;
+  var logTimer = null;
+  var scanTimer = null;
+  var nextTimer = null;
+  var scanTotal = 8412;
+
+  /* ======================================================================
+     Theme
+     ====================================================================== */
+  function systemPrefersDark() {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+
+  function applyTheme(mode) {
+    root.setAttribute("data-theme", mode);
+    var isDark = mode === "dark";
+    els.themeLabel.textContent = isDark ? "Light" : "Dark";
+    els.themeToggle.setAttribute("aria-pressed", String(isDark));
+  }
+
+  function initTheme() {
+    // a forced theme (?light=1 / ?dark=1, used by screenshot tooling) wins over
+    // the stored choice for the first paint, but the toggle must still work:
+    // a dead control reads as a broken page. Toggling under a forced theme just
+    // skips the localStorage write, so the next load honours the URL again.
+    var forced = root.dataset.themeForced === "1";
+    if (forced) {
+      applyTheme(root.getAttribute("data-theme") === "dark" ? "dark" : "light");
+    } else {
+      var stored = null;
+      try { stored = window.localStorage.getItem("mf-theme"); } catch (err) { stored = null; }
+      applyTheme(stored === "dark" || stored === "light"
+        ? stored
+        : (systemPrefersDark() ? "dark" : "light"));
+    }
+
+    els.themeToggle.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+      if (forced) return; // the URL owns the theme on this load
+      try { window.localStorage.setItem("mf-theme", next); } catch (err) { /* private mode */ }
+    });
+
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function (event) {
+      var stored;
+      try { stored = window.localStorage.getItem("mf-theme"); } catch (err) { stored = null; }
+      if (stored !== "dark" && stored !== "light") {
+        applyTheme(event.matches ? "dark" : "light");
+      }
+    });
+  }
+
+  /* ======================================================================
+     Role
+     ====================================================================== */
+  function selectRole(role) {
+    activeRole = role;
+    var account = ACCOUNTS[role];
+
+    els.roles.forEach(function (button) {
+      var selected = button.dataset.role === role;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+
+    els.roleField.value = role;
+    els.form.setAttribute("aria-labelledby", "role-" + role);
+    els.idLabel.textContent = account.idLabel;
+    els.accountId.placeholder = account.placeholder;
+    els.accountId.autocomplete = "username";
+    els.accountId.value = "";
+    els.passphrase.value = "";
+    clearMessages();
+  }
+
+  els.roles.forEach(function (button) {
+    button.addEventListener("click", function () { selectRole(button.dataset.role); });
+
+    // arrow-key navigation, as a tablist should behave
+    button.addEventListener("keydown", function (event) {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      event.preventDefault();
+      var order = ["customer", "warehouse", "admin"];
+      var step = event.key === "ArrowRight" ? 1 : order.length - 1;
+      var next = order[(order.indexOf(activeRole) + step) % order.length];
+      selectRole(next);
+      document.getElementById("role-" + next).focus();
+    });
+  });
+
+  /* ======================================================================
+     Password visibility
+     ====================================================================== */
+  els.reveal.addEventListener("click", function () {
+    var showing = els.passphrase.type === "text";
+    els.passphrase.type = showing ? "password" : "text";
+    els.reveal.textContent = showing ? "Show" : "Hide";
+    els.reveal.setAttribute("aria-pressed", String(!showing));
+    els.reveal.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+    els.passphrase.focus();
+  });
+
+  /* ======================================================================
+     Validation and the credential check
+     ====================================================================== */
+  function clearMessages() {
+    els.idError.textContent = "";
+    els.passError.textContent = "";
+    els.status.textContent = "";
+    els.status.removeAttribute("data-kind");
+    els.accountId.removeAttribute("aria-invalid");
+    els.passphrase.removeAttribute("aria-invalid");
+  }
+
+  function setStatus(kind, message) {
+    els.status.textContent = message;
+    els.status.dataset.kind = kind;
+  }
+
+  function fail(field, errorEl, message) {
+    errorEl.textContent = message;
+    field.setAttribute("aria-invalid", "true");
+    field.focus();
+  }
+
+  function validate() {
+    var account = els.accountId.value.trim();
+    var password = els.passphrase.value;
+
+    if (!account) {
+      fail(els.accountId, els.idError, "Enter the email on the account.");
+      return null;
+    }
+    if (!PASS_PATTERN.test(account)) {
+      fail(els.accountId, els.idError, "That does not look like an email address.");
+      return null;
+    }
+    if (!password) {
+      fail(els.passphrase, els.passError, "Enter your password.");
+      return null;
+    }
+    if (password.length < 8) {
+      fail(els.passphrase, els.passError, "Passwords on this system are at least 8 characters.");
+      return null;
+    }
+    return { account: account, password: password };
+  }
+
+  function wait(ms) {
+    return new Promise(function (resolve) { window.setTimeout(resolve, ms); });
+  }
+
+  function reject(message) {
+    /* The message belongs beside the password field, not under the button as
+       well. Two copies of one sentence read as two different errors, and on a
+       phone the second one pushes the demo note below the fold. */
+    els.status.textContent = "";
+    els.status.removeAttribute("data-kind");
+    els.passError.textContent = message;
+    els.passphrase.setAttribute("aria-invalid", "true");
+
+    if (!reducedMotion.matches) {
+      els.label.classList.remove("is-rejected");
+      void els.label.offsetWidth; // restart the shake
+      els.label.classList.add("is-rejected");
+    }
+  }
+
+  async function checkCredentials(credentials) {
+    setStatus("info", "Checking " + activeRole + " credentials");
+
+    els.submit.disabled = true;
+    els.submit.classList.add("is-checking");
+    els.submitLabel.textContent = "Checking credentials";
+
+    /* The delay is presentation only, so the scan bar has long enough to read
+       as work happening. The check itself is the request below. Both run at
+       once and the slower one wins. */
+    var scan = wait(reducedMotion.matches ? 250 : 1100);
+
+    var response = null;
+    var data = null;
+    try {
+      response = await window.fetch("/api/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: credentials.account, password: credentials.password }),
+        credentials: "same-origin"
+      });
+      data = await response.json();
+    } catch (err) {
+      response = null;
+    }
+
+    await scan;
+
+    els.submit.disabled = false;
+    els.submit.classList.remove("is-checking");
+    els.submitLabel.textContent = "Sign in";
+
+    if (!response) {
+      reject("The server is unreachable. Start it with node server/server.mjs, then reload.");
+      return;
+    }
+
+    if (response.ok) {
+      /* The account's own role decides which console opens. The tabs only
+         choose how the fields are labelled: refusing a valid sign-in because
+         the tab did not match would tell anyone who guessed a password what
+         kind of account it belongs to, which is exactly what a sign-in page
+         must not do. */
+      setStatus("ok", "Access granted. Opening your console.");
+
+      /* No session is written here. The server set an HttpOnly cookie that this
+         page cannot read, which is the point: the console asks the server who
+         is signed in rather than trusting anything kept in the browser. */
+      window.setTimeout(function () {
+        window.__mfGo("console", "");
+      }, 420);
+      return;
+    }
+
+    var mismatch = (data && data.error) || ("Those details do not match a " + activeRole + " account.");
+    reject(mismatch);
+  }
+
+  els.form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    if (checking) return;
+
+    clearMessages();
+    var credentials = validate();
+    if (!credentials) return;
+
+    checking = true;
+    checkCredentials(credentials).then(function () { checking = false; });
+  });
+
+  // clear a field's error as soon as the person starts fixing it
+  els.accountId.addEventListener("input", function () {
+    els.idError.textContent = "";
+    els.accountId.removeAttribute("aria-invalid");
+  });
+  els.passphrase.addEventListener("input", function () {
+    els.passError.textContent = "";
+    els.passphrase.removeAttribute("aria-invalid");
+  });
+
+  /* ======================================================================
+     Route map and console line
+     The head sweep crosses the panel on a 5.6s CSS loop (4.4s on a phone,
+     set in CSS). The truck rides the main line on a requestAnimationFrame
+     loop; the figures strip keeps its own clocks.
+     ====================================================================== */
+  var truckRaf = 0;
+
+  function startTruck() {
+    if (reducedMotion.matches || truckRaf) return;
+    var truck = document.getElementById("map-truck");
+    var route = document.getElementById("map-route");
+    if (!truck || !route || !route.getTotalLength) return;
+
+    var total = route.getTotalLength();
+    var t0 = performance.now();
+    var DURATION = 11000;   // one full pass, warehouse to door
+    var frame = function (now) {
+      var t = ((now - t0) % DURATION) / DURATION;
+      // ease-in-out: pulls away, cruises, eases to the door
+      var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      var p = route.getPointAtLength(e * total);
+      truck.setAttribute("transform", "translate(" + p.x + "," + p.y + ")");
+      truckRaf = window.requestAnimationFrame(frame);
+    };
+    truckRaf = window.requestAnimationFrame(frame);
+  }
+
+  function stopTruck() {
+    if (truckRaf) {
+      window.cancelAnimationFrame(truckRaf);
+      truckRaf = 0;
+    }
+    var truck = document.getElementById("map-truck");
+    if (truck) truck.setAttribute("transform", "translate(28,95)");
+  }
+
+  function paintBoard() {
+    // the map is drawn once and animated by CSS + the truck loop; nothing to
+    // repaint here. Kept as a hook so the timer wiring stays symmetric.
+  }
+
+  /* next departure: the coming half-hour mark, counting down for real */
+  function paintNextRun() {
+    if (!els.nextRun) return;
+    var now = new Date();
+    var target = new Date(now);
+    target.setSeconds(0, 0);
+    if (now.getMinutes() < 30) {
+      target.setMinutes(30);
+    } else {
+      target.setHours(now.getHours() + 1);
+      target.setMinutes(0);
+    }
+    var mins = Math.round((target - now) / 60000);
+    els.nextRun.textContent = mins <= 1 ? "Now" : "In " + mins + " min";
+  }
+
+  function formatCount(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  function bumpScanCount() {
+    if (!els.scanCount) return;
+    scanTotal += 1 + Math.floor(Math.random() * 4);
+    els.scanCount.textContent = formatCount(scanTotal);
+    els.scanCount.classList.remove("is-bump");
+    void els.scanCount.offsetWidth; // restart the fade even if the value repeats
+    els.scanCount.classList.add("is-bump");
+  }
+
+  function paintLog() {
+    if (!els.scanLog) return;
+    var hour = new Date().getHours();
+    var text = hour >= 6 && hour < 14 ? SHIFTS[0]
+      : hour >= 14 && hour < 22 ? SHIFTS[1]
+      : SHIFTS[2];
+    if (Math.random() < 0.55) {
+      text = RUN_LINES[Math.floor(Math.random() * RUN_LINES.length)];
+    }
+    els.scanLog.textContent = text;
+    els.scanLog.classList.remove("is-swap");
+    void els.scanLog.offsetWidth;
+    els.scanLog.classList.add("is-swap");
+  }
+
+  function startCheckpointRun() {
+    stopCheckpointRun();
+    paintBoard();
+    paintNextRun();
+    paintLog();
+    startTruck();
+    if (reducedMotion.matches) return;
+
+    logTimer = window.setInterval(paintLog, 9500);
+    scanTimer = window.setInterval(bumpScanCount, 700 + Math.floor(Math.random() * 800));
+    nextTimer = window.setInterval(paintNextRun, 30000);
+  }
+
+  function stopCheckpointRun() {
+    stopTruck();
+    if (logTimer !== null) {
+      window.clearInterval(logTimer);
+      logTimer = null;
+    }
+    if (scanTimer !== null) {
+      window.clearInterval(scanTimer);
+      scanTimer = null;
+    }
+    if (nextTimer !== null) {
+      window.clearInterval(nextTimer);
+      nextTimer = null;
+    }
+  }
+
+  /* ======================================================================
+     Clock in the scan panel
+     ====================================================================== */
+  function tick() {
+    els.clock.textContent = new Date().toLocaleTimeString("en-GB", { hour12: false });
+  }
+
+  /* ======================================================================
+     Go
+     ====================================================================== */
+  initTheme();
+  selectRole("customer");
+  tick();
+  window.setInterval(tick, 1000);
+  startCheckpointRun();
+
+  reducedMotion.addEventListener("change", function () {
+    if (reducedMotion.matches) {
+      stopCheckpointRun();
+      // leave the map painted once, so the panel still reads as a route
+      paintBoard();
+      paintNextRun();
+      paintLog();
+    } else {
+      startCheckpointRun();
+    }
+  });
+})();
+</script>
+</body>
+</html>
