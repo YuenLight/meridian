@@ -7,12 +7,6 @@ server-side authentication. The console no longer keeps its records in
 `localStorage`: they live in SQLite, behind an API, and a role is something the
 server decides rather than something the browser asserts.
 
-`LOGBOOK.md` is the single change history: a Cantonese quick-read at the top,
-then the full technical record in English — what changed from the original
-single file, what was added, what was fixed, and how each claim was checked.
-`變更報告-廣東話短版.md` is the one-page Chinese summary for readers who do not
-write code. `BUGFIX-REPORT.md` is the bug-fix write-up with its screenshots.
-
 ## Run it
 
 ```bash
@@ -380,10 +374,6 @@ Not done, and worth knowing before this grows:
 ## Layout
 
 ```
-LOGBOOK.md              the change history: Cantonese quick-read, then the full
-                        record of what was added, fixed and how it was checked
-變更報告-廣東話短版.md   one-page Chinese summary for non-technical readers
-BUGFIX-REPORT.md        the bug-fix write-up, with the screenshots it refers to
 playwright-test/        the browser suite: 7 tests, including scan-to-receive
 build-single.mjs        rebuilds public/meridian.html from site/
 start.ps1               one-click start and stop: node check, port check,
